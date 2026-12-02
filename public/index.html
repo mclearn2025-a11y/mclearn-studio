@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0a">
+<meta name="robots" content="noindex">
+<title>McLearn Media Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* McLearn Media Studio — dark edit-bay take on DS01 (terracotta/clay accents, Fraunces + Hanken Grotesk). Mclearn code book. */
+:root{
+  color-scheme:dark;
+  --bg:#0d0b0a; --panel:#171311; --panel2:#201a17; --line:#33291f; --ink:#f6eee6; --muted:#b4a598;
+  --brand:#c45d34; --brand-deep:#8a3a1a; --soft:#f3e2d2; --ok:#5cb87a; --warn:#e3a33c; --bad:#e2574c;
+  --r1:8px; --r2:12px; --r3:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:.01em}
+h2{font-size:1.05rem;display:flex;align-items:center;gap:8px}
+h2 .n{color:var(--brand);font-size:.8rem;font-family:"Hanken Grotesk",sans-serif;letter-spacing:.12em}
+a{color:var(--soft)}
+button,.btn,select,input,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;font-size:.86rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--brand)}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.pri:hover{background:var(--brand-deep)}
+.ghost{background:transparent}
+.danger{border-color:#5a2a25;color:#f1a39b}
+.rec.on{background:var(--bad);border-color:var(--bad);color:#fff}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;min-height:44px}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);font-weight:600}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);min-height:32px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--brand)}
+
+header{position:sticky;top:0;z-index:20;background:rgba(13,11,10,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.logo{display:flex;flex-direction:column;line-height:1.15}
+.logo h1{font-size:1.1rem}
+.logo span{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:.75rem;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:#2d5a3c}.pill.warn{color:var(--warn);border-color:#6a4d1e}.pill.bad{color:var(--bad);border-color:#6a2a25}
+
+main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:960px){main{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
+.muted{color:var(--muted);font-size:.8rem}
+.note{font-size:.78rem;color:var(--muted);background:var(--panel2);border-left:3px solid var(--brand);padding:8px 10px;border-radius:0 var(--r1) var(--r1) 0}
+
+.stage{background:#000;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;display:flex;justify-content:center}
+canvas#cv{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+.transport{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.transport input[type=range]{flex:1;min-width:140px;accent-color:var(--brand);height:32px}
+.tc{font-variant-numeric:tabular-nums;font-size:.8rem;color:var(--muted)}
+
+.shots{display:flex;flex-direction:column;gap:10px}
+.shot{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:12px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
+.shot.on{border-color:var(--brand)}
+@media(max-width:520px){.shot{grid-template-columns:1fr}}
+.thumb{width:120px;aspect-ratio:16/9;background:#000;border-radius:var(--r1);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5a4d43;font-weight:700;cursor:pointer;position:relative}
+@media(max-width:520px){.thumb{width:100%}}
+.thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
+.thumb .tag{position:absolute;bottom:4px;left:4px;font-size:.62rem;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:99px;color:var(--soft)}
+.shot .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.shot .head input[type=text]{flex:1;font-weight:700}
+.shot .times{display:flex;gap:6px;align-items:center}
+.shot .times input{width:84px}
+.status{font-size:.78rem;color:var(--muted)}
+.status.busy{color:var(--warn)}.status.err{color:var(--bad)}.status.done{color:var(--ok)}
+
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.face{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:#000;display:flex;flex-direction:column}
+.face img{width:100%;aspect-ratio:1;object-fit:cover}
+.face div{padding:6px;display:flex;flex-direction:column;gap:4px}
+.face input{min-height:32px;padding:4px 6px;font-size:.78rem}
+.face button{min-height:32px;padding:2px 6px;font-size:.72rem}
+
+dialog{margin:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--r3);padding:18px;width:min(460px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog form{display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--brand);padding:10px 16px;border-radius:var(--r2);font-size:.86rem;z-index:50;max-width:92vw;display:none}
+.toast.show{display:block}
+footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><h1>McLearn Media Studio</h1><span id="brandLine">McLearn Media LLC · Music video &amp; film suite</span></div>
+  <div class="bar">
+    <span class="pill" id="connPill">Not connected</span>
+    <span class="pill" id="vidPill" hidden></span>
+    <button id="keysBtn">Connection</button>
+    <button id="pushBtn">Cloud save</button>
+    <button id="pullBtn">Cloud load</button>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card" aria-labelledby="h-stage">
+      <h2 id="h-stage"><span class="n">01</span> Render stage</h2>
+      <div class="stage"><canvas id="cv" width="1920" height="1080" aria-label="Video preview"></canvas></div>
+      <div class="transport">
+        <button id="playBtn" class="pri">▶ Play</button>
+        <span class="tc" id="tCur">0:00</span>
+        <input type="range" id="scrub" min="0" max="199" step="0.05" value="0" aria-label="Timeline">
+        <span class="tc" id="tDur">3:19</span>
+      </div>
+      <div class="row">
+        <button id="recBtn" class="rec">● Record video</button>
+        <a id="saveLink" class="btn" hidden>⬇ Save video</a>
+        <label class="chk"><input type="checkbox" id="lyrOn" checked> Lyrics</label>
+        <label class="chk"><input type="checkbox" id="slateOn" checked> McLearn Media end-slate</label>
+        <span class="muted" id="recMsg"></span>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-shots">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-shots"><span class="n">02</span> Shots</h2>
+        <div class="row"><button id="addShot">+ Shot</button><button id="genAll">Make all missing keyframes</button></div>
+      </div>
+      <div class="shots" id="shots"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" aria-labelledby="h-proj">
+      <h2 id="h-proj"><span class="n">03</span> Project</h2>
+      <div class="row"><button id="presetBtn" class="pri">Load "Who Am I (Remastered)"</button><button id="newBtn" class="ghost">New blank project</button></div>
+      <label class="f">Project title<input type="text" id="title"></label>
+      <div class="grid2">
+        <label class="f">Cloud project ID<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
+        <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option></select></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Length (seconds)<input type="number" id="dur" min="5" step="0.01"></label>
+        <label class="f">Tempo (BPM)<input type="number" id="bpm" min="40" max="220" step="0.1"></label>
+      </div>
+      <label class="f">Main character (added to prompts for shots marked "uses character")<textarea id="character"></textarea></label>
+    </section>
+
+    <section class="card" aria-labelledby="h-audio">
+      <h2 id="h-audio"><span class="n">04</span> Master audio</h2>
+      <div class="row">
+        <label class="btn">♫ Choose song<input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"></label>
+        <span class="muted" id="audioMsg">No song loaded — the preview runs silent.</span>
+      </div>
+      <p class="note">Songs are saved to your McLearn storage so the project opens with audio on every device. MP3 or M4A recommended (WAV over 50 MB won't upload).</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-cast">
+      <h2 id="h-cast"><span class="n">05</span> Cast &amp; face lock</h2>
+      <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
+      <div class="cast" id="cast"></div>
+      <p class="note">Tick a photo on a shot and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-lyr">
+      <h2 id="h-lyr"><span class="n">06</span> On-screen lyrics</h2>
+      <label class="f">One line each: <code>[m:ss.xx] LINE | subline | seconds on screen</code><textarea id="lyrics" style="min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem"></textarea></label>
+      <div class="row"><button id="lyrApply">Apply lyrics</button><span class="muted" id="lyrMsg"></span></div>
+    </section>
+  </div>
+</main>
+<footer id="foot">McLearn Media LLC · Writer &amp; Executive Producer Michael Shun McLaurin · Artist MP</footer>
+
+<dialog id="keysDlg">
+  <form method="dialog" id="keysForm">
+    <h2>Studio connection</h2>
+    <p class="muted">Enter your studio access token (the STUDIO_ACCESS_TOKEN secret). It's stored only on this device.</p>
+    <label class="f">Access token<input type="password" id="tokIn" autocomplete="off" required></label>
+    <div id="healthOut" class="muted"></div>
+    <div class="row"><button value="test" id="testBtn" class="pri">Save &amp; test</button><button value="cancel" formnovalidate class="ghost">Close</button><button value="forget" formnovalidate class="ghost danger">Forget token</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="au" preload="auto" crossorigin="anonymous"></audio>
+
+<script>
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const API = location.origin; // page and API share one Cloudflare app
+const LS = { tok: "mclearn.studio.token", proj: "mclearn.studio.project" };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ":" + String(r).padStart(2, "0"); };
+const fmtLrc = (s) => { const m = Math.floor(s / 60), r = (s - m * 60).toFixed(2).padStart(5, "0"); return `${m}:${r}`; };
+let toastTimer;
+const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).slice(0, 8);
+
+// ---------- Brand (one source of truth from the worker) ----------
+let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/" };
+fetch(API + "/brand").then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = { ...brand, ...b }; paintBrand(); } }).catch(() => {});
+function paintBrand() {
+  $("brandLine").textContent = `${brand.label} · Music video & film suite`;
+  $("foot").textContent = `${brand.label} · Writer & Executive Producer ${brand.writerProducer} · Artist ${brand.artist} · ${brand.phone} · ${brand.email}`;
+}
+paintBrand();
+
+// ---------- API ----------
+let token = store.get(LS.tok) || "";
+async function api(path, opts = {}) {
+  if (!token) { openKeys(); throw new Error("Add your studio access token first"); }
+  const headers = { Authorization: "Bearer " + token, ...(opts.headers || {}) };
+  if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
+  const r = await fetch(API + path, { method: opts.method || "GET", headers, body: opts.body });
+  let data = {}; try { data = await r.json(); } catch {}
+  if (r.status === 401) { setConn("bad", "Token rejected"); throw new Error("Studio token was rejected — check Connection"); }
+  if (!r.ok) { const d = data.details && (data.details.message || JSON.stringify(data.details).slice(0, 160)); throw new Error((data.error || `Request failed (${r.status})`) + (d ? ` — ${d}` : "")); }
+  return { status: r.status, data };
+}
+function setConn(kind, text) { const p = $("connPill"); p.className = "pill " + kind; p.textContent = text; }
+async function health(quiet) {
+  try {
+    const { data } = await api("/health");
+    const missing = [data.storage !== "ready" && "storage (R2)", data.geminiKey !== "set" && "Gemini key"].filter(Boolean);
+    setConn(missing.length ? "warn" : "ok", missing.length ? "Connected — missing " + missing.join(", ") : "Connected");
+    const vp = $("vidPill"); vp.hidden = data.videosLeftToday == null; vp.textContent = `${data.videosLeftToday} AI videos left today`;
+    $("healthOut").textContent = `Storage: ${data.storage} · Database: ${data.database} · Gemini key: ${data.geminiKey} · Videos left today: ${data.videosLeftToday}`;
+    return data;
+  } catch (e) { if (!quiet) $("healthOut").textContent = e.message; if (token && !/rejected/.test(e.message)) setConn("bad", "Not connected"); return null; }
+}
+function openKeys() { $("tokIn").value = token; $("keysDlg").showModal(); }
+$("keysBtn").onclick = openKeys;
+$("keysForm").addEventListener("submit", async (e) => {
+  const v = e.submitter && e.submitter.value;
+  if (v === "forget") { token = ""; store.del(LS.tok); setConn("", "Not connected"); $("vidPill").hidden = true; return; }
+  if (v !== "test") return;
+  e.preventDefault();
+  token = $("tokIn").value.trim(); store.set(LS.tok, token);
+  $("healthOut").textContent = "Testing…";
+  const h = await health();
+  if (h) { toast("Studio connected"); setTimeout(() => $("keysDlg").close(), 900); }
+});
+
+// ---------- Project state ----------
+const blank = () => ({
+  title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
+  character: "", audio: null, cast: [], lyrics: [],
+  shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
+});
+let P = load() || blank();
+function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set(LS.proj, JSON.stringify(P)), 300); }
+
+function bindProject() {
+  $("title").value = P.title; $("pid").value = P.projectId; $("aspect").value = P.aspect;
+  $("dur").value = P.duration; $("bpm").value = P.bpm; $("character").value = P.character || "";
+  $("lyrics").value = lyricsToText(P.lyrics);
+  setAspect(); renderShots(); renderCast(); paintAudio(); retime();
+}
+$("title").oninput = (e) => { P.title = e.target.value; save(); };
+$("pid").onchange = (e) => { P.projectId = e.target.value.trim().replace(/[^\w.-]/g, "-") || P.projectId; e.target.value = P.projectId; save(); };
+$("aspect").onchange = (e) => { P.aspect = e.target.value; setAspect(); save(); };
+$("dur").onchange = (e) => { P.duration = Math.max(5, parseFloat(e.target.value) || 60); retime(); save(); };
+$("bpm").onchange = (e) => { P.bpm = parseFloat(e.target.value) || 90; save(); };
+$("character").oninput = (e) => { P.character = e.target.value; save(); };
+
+$("newBtn").onclick = () => { if (!confirm("Start a new blank project? Your current one stays in the cloud if you saved it.")) return; stop(); P = blank(); bindProject(); save(); };
+$("presetBtn").onclick = async () => {
+  try {
+    const { data } = await api("/presets/who-am-i");
+    const p = data.preset; stop();
+    const keep = P.audio && /who/i.test(P.audio.name || "") ? P.audio : null;
+    P = {
+      title: p.title, projectId: "who-am-i-master", aspect: P.aspect || "16:9", duration: p.durationSeconds, bpm: p.bpm,
+      character: p.character, audio: keep, cast: P.cast || [],
+      lyrics: p.cues.map((c) => ({ t: c.t, d: c.d, line: c.line, sub: c.sub || "" })),
+      shots: p.acts.map((a) => ({ id: uid(), title: a.title, start: a.start, end: a.end,
+        prompt: `${a.look}. Cinematic music video still for MP "Who Am I", moody stage lighting, shallow depth of field.`,
+        model: "gemini-3.1-flash-image", useCharacter: true, refs: (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: null, job: null })),
+    };
+    bindProject(); save(); toast("Who Am I project loaded — 5 acts, your timed lyrics, 90.1 BPM");
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- Cloud sync ----------
+$("pushBtn").onclick = async () => {
+  try { const { data } = await api("/project", { method: "POST", json: { projectId: P.projectId, payload: P } });
+    toast(`Saved to cloud as "${data.projectId}" — open it on any device with that ID`); } catch (e) { toast(e.message); }
+};
+$("pullBtn").onclick = async () => {
+  const id = prompt("Cloud project ID to load:", P.projectId); if (!id) return;
+  try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = { ...blank(), ...data.payload }; bindProject(); save();
+    toast(`Loaded "${id}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); } catch (e) { toast(e.message); }
+};
+
+// ---------- Uploads ----------
+function toJpeg(file, max = 1600) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob((b) => b ? res(b) : rej(new Error("Couldn't convert photo")), "image/jpeg", 0.9); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`Couldn't read ${file.name} as a photo`)); };
+    img.src = url;
+  });
+}
+async function upload(kind, blob, type) {
+  const { data } = await api(`/upload?kind=${kind}`, { method: "POST", headers: { "Content-Type": type }, body: blob });
+  return data;
+}
+$("castIn").onchange = async (e) => {
+  const files = [...e.target.files]; e.target.value = "";
+  for (const f of files) {
+    try { toast(`Uploading ${f.name}…`); const jpg = await toJpeg(f); const d = await upload("cast", jpg, "image/jpeg");
+      P.cast.push({ name: f.name.replace(/\.[^.]+$/, ""), r2Key: d.r2Key, url: d.mediaUrl }); renderCast(); renderShots(); save(); toast(`${f.name} added to cast`);
+    } catch (err) { toast(err.message); }
+  }
+};
+function audioType(f) {
+  if (f.type) return f.type === "audio/x-m4a" ? "audio/mp4" : f.type;
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  return { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac" }[ext] || "";
+}
+$("audioIn").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  stop(); au.src = URL.createObjectURL(f); $("audioMsg").textContent = `${f.name} (playing from this device)`;
+  P.audio = { name: f.name, r2Key: null, url: null }; save();
+  if (f.size > 50 * 1024 * 1024) { toast("Song is over 50 MB — it works here but won't sync. Export an MP3 to sync."); return; }
+  try { $("audioMsg").textContent = `Uploading ${f.name}…`; const d = await upload("audio", f, audioType(f));
+    P.audio = { name: f.name, r2Key: d.r2Key, url: d.mediaUrl }; save(); $("audioMsg").textContent = `${f.name} — saved to storage`;
+  } catch (err) { $("audioMsg").textContent = `${f.name} (this device only — ${err.message})`; }
+};
+function paintAudio() {
+  if (P.audio && P.audio.url) { if (au.src !== P.audio.url) au.src = P.audio.url; $("audioMsg").textContent = `${P.audio.name} — from storage`; }
+  else if (!P.audio) { au.removeAttribute("src"); au.load(); $("audioMsg").textContent = "No song loaded — the preview runs silent."; }
+}
+
+// ---------- Cast ----------
+function renderCast() {
+  const box = $("cast"); box.replaceChildren();
+  if (!P.cast.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No cast photos yet."; box.append(p); return; }
+  P.cast.forEach((c, i) => {
+    const el = document.createElement("div"); el.className = "face";
+    const img = document.createElement("img"); img.src = c.url; img.alt = c.name; img.loading = "lazy";
+    const d = document.createElement("div");
+    const nm = document.createElement("input"); nm.type = "text"; nm.value = c.name; nm.setAttribute("aria-label", "Cast name");
+    nm.onchange = () => { c.name = nm.value.trim() || c.name; renderShots(); save(); };
+    const rm = document.createElement("button"); rm.className = "danger"; rm.textContent = "Remove";
+    rm.onclick = () => { P.cast.splice(i, 1); P.shots.forEach((s) => s.refs = s.refs.filter((k) => k !== c.r2Key)); renderCast(); renderShots(); save(); };
+    d.append(nm, rm); el.append(img, d); box.append(el);
+  });
+}
+
+// ---------- Shots ----------
+const MODELS = [["gemini-3.1-flash-image", "AI keyframe (image)"], ["gemini-omni-1.1-flash", "AI video clip (Omni)"]];
+function renderShots() {
+  const box = $("shots"); box.replaceChildren();
+  P.shots.sort((a, b) => a.start - b.start);
+  P.shots.forEach((s, i) => {
+    const el = document.createElement("div"); el.className = "shot"; el.dataset.id = s.id;
+    const th = document.createElement("div"); th.className = "thumb"; th.title = "Jump to this shot"; th.tabIndex = 0;
+    if (s.media) { const m = document.createElement(s.media.type === "video" ? "video" : "img"); m.src = s.media.url; if (m.tagName === "VIDEO") { m.muted = true; m.playsInline = true; m.preload = "metadata"; } m.alt = s.title; th.append(m);
+      const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = s.media.type === "video" ? "AI clip" : "Keyframe"; th.append(tg); }
+    else th.textContent = String(i + 1);
+    th.onclick = th.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter") return; seek(s.start + 0.01); };
+
+    const body = document.createElement("div"); body.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    const head = document.createElement("div"); head.className = "head";
+    const t = document.createElement("input"); t.type = "text"; t.value = s.title; t.setAttribute("aria-label", "Shot title"); t.onchange = () => { s.title = t.value; save(); };
+    const times = document.createElement("div"); times.className = "times";
+    const st = numIn(s.start, "Start (s)", (v) => { s.start = v; save(); retime(); });
+    const en = numIn(s.end, "End (s)", (v) => { s.end = v; save(); retime(); });
+    const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete shot");
+    del.onclick = () => { if (P.shots.length < 2) return toast("A project needs at least one shot"); P.shots = P.shots.filter((x) => x !== s); renderShots(); save(); };
+    times.append(st, document.createTextNode("–"), en); head.append(t, times, del);
+
+    const pr = document.createElement("textarea"); pr.value = s.prompt; pr.placeholder = "Describe the shot: location, lighting, camera, action…"; pr.setAttribute("aria-label", "Shot prompt");
+    pr.oninput = () => { s.prompt = pr.value; save(); };
+
+    const opts = document.createElement("div"); opts.className = "row";
+    const sel = document.createElement("select"); sel.setAttribute("aria-label", "AI engine"); sel.style.width = "auto";
+    MODELS.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); }); sel.value = s.model;
+    sel.onchange = () => { s.model = sel.value; save(); };
+    const ch = chk("Uses character", s.useCharacter, (v) => { s.useCharacter = v; save(); });
+    opts.append(sel, ch);
+    P.cast.forEach((c) => opts.append(chk("Face: " + c.name, s.refs.includes(c.r2Key), (v) => {
+      if (v) { if (s.refs.length >= 3) { toast("Up to 3 face photos per shot"); renderShots(); return; } s.refs.push(c.r2Key); }
+      else s.refs = s.refs.filter((k) => k !== c.r2Key); save(); })));
+
+    const act = document.createElement("div"); act.className = "row";
+    const gen = document.createElement("button"); gen.className = "pri"; gen.textContent = s.media ? "Remake" : "Generate";
+    gen.onclick = () => generate(s, gen);
+    const up = document.createElement("label"); up.className = "btn"; up.textContent = "Use my own image/clip";
+    const ui = document.createElement("input"); ui.type = "file"; ui.accept = "image/*,video/mp4,video/webm"; up.append(ui);
+    ui.onchange = () => ownMedia(s, ui);
+    const stt = document.createElement("span"); stt.className = "status"; stt.id = "st-" + s.id; stt.textContent = s.job ? `Video in progress… (job ${s.job})` : "";
+    if (s.job) stt.classList.add("busy");
+    act.append(gen, up, stt);
+
+    body.append(head, pr, opts, act); el.append(th, body); box.append(el);
+  });
+  markActive(true);
+}
+function numIn(v, label, cb) { const i = document.createElement("input"); i.type = "number"; i.step = "0.01"; i.min = "0"; i.value = v; i.setAttribute("aria-label", label); i.onchange = () => cb(Math.max(0, parseFloat(i.value) || 0)); return i; }
+function chk(text, on, cb) { const l = document.createElement("label"); l.className = "chk"; const i = document.createElement("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = () => cb(i.checked); l.append(i, document.createTextNode(text)); return l; }
+function setStatus(s, text, kind) { const el = $("st-" + s.id); if (el) { el.textContent = text; el.className = "status " + (kind || ""); } }
+$("addShot").onclick = () => {
+  const last = P.shots[P.shots.length - 1]; const start = last ? last.end : 0;
+  P.shots.push({ id: uid(), title: "SHOT " + (P.shots.length + 1), start, end: Math.min(P.duration, start + 8) || start + 8, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null });
+  renderShots(); save();
+};
+
+async function ownMedia(s, input) {
+  const f = input.files[0]; input.value = ""; if (!f) return;
+  try {
+    setStatus(s, "Uploading…", "busy");
+    if (f.type.startsWith("image/")) { const jpg = await toJpeg(f, 2400); const d = await upload("keyframe", jpg, "image/jpeg"); s.media = { type: "image", url: d.mediaUrl, r2Key: d.r2Key }; }
+    else { const d = await upload("clip", f, f.type || "video/mp4"); s.media = { type: "video", url: d.mediaUrl, r2Key: d.r2Key }; }
+    save(); renderShots(); toast("Media added to " + s.title);
+  } catch (e) { setStatus(s, e.message, "err"); }
+}
+
+function buildPrompt(s) {
+  let p = (s.prompt || "").trim() || s.title;
+  if (s.useCharacter && P.character) p += `. Main character: ${P.character}`;
+  return p;
+}
+async function generate(s, btn) {
+  if (btn) btn.disabled = true;
+  const video = s.model.startsWith("gemini-omni");
+  setStatus(s, video ? "Sending to Omni…" : "Making keyframe…", "busy");
+  try {
+    const { status, data } = await api("/generate", { method: "POST", json: {
+      model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect, references: s.refs,
+      faceLock: s.useCharacter || s.refs.length ? true : undefined } });
+    if (status === 202) { s.job = data.jobId; save(); setStatus(s, "Video in progress — this takes a minute or two…", "busy"); poll(s); }
+    else { s.media = { type: data.type === "video" ? "video" : "image", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null; save(); renderShots();
+      toast(`${s.title}: ${data.type === "video" ? "clip" : "keyframe"} ready` + (data.referencesUsed ? ` (${data.referencesUsed} face reference${data.referencesUsed > 1 ? "s" : ""})` : "")); }
+    if (video) health(true);
+  } catch (e) { setStatus(s, e.message, "err"); }
+  finally { if (btn) btn.disabled = false; }
+}
+const polling = new Set();
+async function poll(s) {
+  if (polling.has(s.id)) return; polling.add(s.id);
+  let tries = 0;
+  while (s.job && tries++ < 90) {
+    await new Promise((r) => setTimeout(r, 10000));
+    try {
+      const { data } = await api("/jobs/" + encodeURIComponent(s.job));
+      if (data.status === "completed" && data.mediaUrl) { s.media = { type: "video", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null; save(); renderShots(); toast(`${s.title}: AI clip ready`); break; }
+      if (data.ok === false) { s.job = null; save(); setStatus(s, `Video ${data.status}. Try again or adjust the prompt.`, "err"); break; }
+      setStatus(s, `Video in progress (${data.status || "working"})…`, "busy");
+    } catch (e) { setStatus(s, "Checking… " + e.message, "err"); }
+  }
+  if (s.job && tries >= 90) setStatus(s, "Still not finished after 15 minutes — reopen the project later to check again.", "err");
+  polling.delete(s.id);
+}
+function resumeJobs() { P.shots.filter((s) => s.job).forEach(poll); }
+$("genAll").onclick = async () => {
+  // Keyframes only — video shots are never batch-sent, so the daily video budget is spent on purpose.
+  const todo = P.shots.filter((s) => !s.media && !s.job && !s.model.startsWith("gemini-omni"));
+  if (!todo.length) return toast("Every keyframe shot already has media");
+  $("genAll").disabled = true;
+  for (const s of todo) await generate(s);
+  $("genAll").disabled = false;
+};
+
+// ---------- Lyrics ----------
+function lyricsToText(list) { return (list || []).map((c) => `[${fmtLrc(c.t)}] ${c.line}${c.sub ? " | " + c.sub : ""}${c.d ? " | " + c.d : ""}`).join("\n"); }
+function parseLyrics(text) {
+  const out = [];
+  text.split(/\r?\n/).forEach((ln) => {
+    const m = ln.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/); if (!m) return;
+    const parts = m[3].split("|").map((x) => x.trim());
+    const t = parseInt(m[1], 10) * 60 + parseFloat(m[2]); const last = parts[parts.length - 1];
+    const d = parts.length > 1 && /^\d+(\.\d+)?$/.test(last) ? parseFloat(parts.pop()) : 0;
+    if (parts[0]) out.push({ t, d, line: parts[0], sub: parts[1] || "" });
+  });
+  out.sort((a, b) => a.t - b.t);
+  out.forEach((c, i) => { if (!c.d) c.d = Math.max(1.5, Math.min(10, ((out[i + 1] ? out[i + 1].t : c.t + 6) - c.t) - 0.2)); });
+  return out;
+}
+$("lyrApply").onclick = () => { P.lyrics = parseLyrics($("lyrics").value); save(); $("lyrMsg").textContent = `${P.lyrics.length} lines ready`; };
+
+// ---------- Player ----------
+const cv = $("cv"), ctx = cv.getContext("2d"), au = $("au");
+let t = 0, playing = false, lastNow = performance.now();
+const cache = new Map(); // url -> HTMLImageElement | HTMLVideoElement
+function mediaEl(m) {
+  if (!m) return null; let el = cache.get(m.url); if (el) return el;
+  if (m.type === "video") { el = document.createElement("video"); el.muted = true; el.playsInline = true; el.loop = true; el.preload = "auto"; el.crossOrigin = "anonymous"; el.src = m.url; }
+  else { el = new Image(); el.crossOrigin = "anonymous"; el.src = m.url; }
+  cache.set(m.url, el); return el;
+}
+function setAspect() { const v = P.aspect === "9:16"; cv.width = v ? 1080 : 1920; cv.height = v ? 1920 : 1080; document.querySelectorAll(".thumb").forEach((x) => x.style.aspectRatio = v ? "9/16" : "16/9"); }
+function retime() { $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); }
+function shotAt(time) { return P.shots.find((s) => time >= s.start && time < s.end) || null; }
+let activeId = null, activeVid = null;
+function markActive(force) {
+  const s = shotAt(t); const id = s ? s.id : null; if (id === activeId && !force) return; activeId = id;
+  document.querySelectorAll(".shot").forEach((el) => el.classList.toggle("on", el.dataset.id === id));
+  if (activeVid && (!s || !s.media || mediaEl(s.media) !== activeVid)) { activeVid.pause(); activeVid = null; }
+  if (s && s.media && s.media.type === "video") { const v = mediaEl(s.media); activeVid = v; try { v.currentTime = (t - s.start) % (v.duration || 8); } catch {} if (playing) v.play().catch(() => {}); }
+}
+function cover(el, scale, ox, oy) {
+  const w0 = el.videoWidth || el.naturalWidth, h0 = el.videoHeight || el.naturalHeight; if (!w0 || !h0) return false;
+  const k = Math.max(cv.width / w0, cv.height / h0) * scale, w = w0 * k, h = h0 * k;
+  ctx.drawImage(el, (cv.width - w) / 2 + ox, (cv.height - h) / 2 + oy, w, h); return true;
+}
+function wrapText(text, maxW) { const words = text.split(" "), out = []; let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (ctx.measureText(tl).width > maxW && line) { out.push(line); line = w; } else line = tl; } if (line) out.push(line); return out; }
+function draw() {
+  const W = cv.width, H = cv.height, vert = H > W;
+  ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const s = shotAt(t);
+  if (s) {
+    const prog = Math.min(1, Math.max(0, (t - s.start) / Math.max(0.1, s.end - s.start)));
+    const el = mediaEl(s.media); let ok = false;
+    if (el) ok = s.media.type === "video" ? cover(el, 1.0, 0, 0) : cover(el, 1.03 + prog * 0.09, 0, -14 * prog);
+    if (!ok) { const g = ctx.createRadialGradient(W / 2, H * .4, 30, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, "#2a1d16"); g.addColorStop(1, "#050404"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(243,226,210,.5)"; ctx.font = `700 ${vert ? 44 : 36}px "Hanken Grotesk",sans-serif`; ctx.textAlign = "center"; ctx.fillText(s.title, W / 2, H / 2); ctx.font = `500 ${vert ? 28 : 22}px "Hanken Grotesk",sans-serif`; ctx.fillText("Generate or add media for this shot", W / 2, H / 2 + 44); }
+    const fade = Math.min(1, (t - s.start) / 0.45); if (fade < 1 && s.start > 0) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(0, 0, W, H); }
+  }
+  const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  // label bug
+  ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = "rgba(246,238,230,.6)"; ctx.font = `700 ${vert ? 26 : 20}px "Hanken Grotesk",sans-serif`;
+  ctx.fillText(`${brand.artist} // ${brand.label.toUpperCase()}`, vert ? 48 : 56, vert ? 96 : 60); ctx.restore();
+  // lyrics
+  const inSlate = $("slateOn").checked && t > P.duration - 6;
+  if ($("lyrOn").checked && !inSlate) { const c = P.lyrics.find((c) => t >= c.t && t <= c.t + c.d); if (c) {
+    const a = Math.max(0, Math.min(1, (t - c.t) / .35, (c.t + c.d - t) / .35)), main = vert ? 58 : 46, sub = vert ? 30 : 24, lh = main * 1.14;
+    ctx.save(); ctx.textAlign = "center"; ctx.font = `800 ${main}px "Hanken Grotesk",sans-serif`; const lines = wrapText(c.line, W * (vert ? .84 : .8));
+    const y0 = (vert ? H * .82 : H * .88) - (lines.length - 1) * lh - (c.sub ? sub * 1.6 : 0);
+    ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 18; ctx.fillStyle = `rgba(255,255,255,${a})`; lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
+    if (c.sub) { ctx.fillStyle = `rgba(232,138,96,${a})`; ctx.font = `700 ${sub}px "Hanken Grotesk",sans-serif`; ctx.fillText(c.sub, W / 2, y0 + (lines.length - 1) * lh + sub * 1.6); }
+    ctx.restore(); } }
+  // end-slate: last 6 seconds markets McLearn Media as the label
+  if ($("slateOn").checked && t > P.duration - 6) {
+    const a = Math.min(1, (t - (P.duration - 6)) / 1.2); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a; ctx.textAlign = "center"; const cy = H / 2, big = vert ? 76 : 64;
+    ctx.fillStyle = "#f6eee6"; ctx.font = `700 ${big}px Fraunces,Georgia,serif`; ctx.fillText(brand.label, W / 2, cy - big * .4);
+    ctx.fillStyle = "#e88a60"; ctx.font = `700 ${vert ? 32 : 26}px "Hanken Grotesk",sans-serif`; ctx.fillText(`RECORD LABEL · ARTIST ${brand.artist}`, W / 2, cy + 20);
+    ctx.fillStyle = "#d8c9bb"; ctx.font = `500 ${vert ? 30 : 24}px "Hanken Grotesk",sans-serif`;
+    ctx.fillText(brand.fanPage.replace(/^https?:\/\//, ""), W / 2, cy + 80); ctx.fillText(`${brand.phone} · ${brand.email}`, W / 2, cy + 122);
+    ctx.restore(); }
+}
+function frame(now) {
+  const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+  if (playing) {
+    if (au.src && !au.paused) t = au.currentTime; else t += dt;
+    if (t >= P.duration) { t = P.duration; stop(); if (rec && rec.state === "recording") rec.stop(); }
+    $("scrub").value = t; $("tCur").textContent = fmt(t);
+  }
+  markActive(); draw(); requestAnimationFrame(frame);
+}
+let actx = null, recDest = null, srcNode = null;
+function audioGraph() {
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); if (actx.createMediaStreamDestination) recDest = actx.createMediaStreamDestination(); }
+  if (actx.state === "suspended") actx.resume();
+  if (!srcNode && au.src) { try { srcNode = actx.createMediaElementSource(au); srcNode.connect(actx.destination); if (recDest) srcNode.connect(recDest); } catch {} }
+}
+function play() { audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause"; if (au.src) { au.currentTime = t; au.play().catch(() => toast("Tap Play again to start the sound")); } if (activeVid) activeVid.play().catch(() => {}); }
+function stop() { playing = false; $("playBtn").textContent = "▶ Play"; if (!au.paused) au.pause(); if (activeVid) activeVid.pause(); }
+function seek(x) { t = Math.min(Math.max(0, x), P.duration); if (au.src) { try { au.currentTime = t; } catch {} } $("scrub").value = t; $("tCur").textContent = fmt(t); markActive(true); }
+$("playBtn").onclick = () => playing ? stop() : play();
+$("scrub").oninput = (e) => seek(parseFloat(e.target.value));
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });
+
+// ---------- Record (real time, with audio) ----------
+let rec = null, chunks = [];
+function pickMime() { if (!window.MediaRecorder) return null; return ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) || null; }
+$("recBtn").onclick = () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  const mime = pickMime(); if (!mime || !cv.captureStream) { $("recMsg").textContent = "This browser can't record — use Chrome on your Chromebook, or Safari 16+ on iPhone/iPad."; return; }
+  audioGraph(); stop(); seek(0);
+  const stream = cv.captureStream(30); if (recDest) recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+  chunks = []; rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6 });
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    stop(); $("recBtn").classList.remove("on"); $("recBtn").textContent = "● Record video"; $("aspect").disabled = false;
+    const ext = mime.includes("mp4") ? "mp4" : "webm"; const blob = new Blob(chunks, { type: mime.split(";")[0] });
+    const name = `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_${P.aspect.replace(":", "x")}.${ext}`;
+    const a = $("saveLink"); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
+    $("recMsg").textContent = `Recorded ${(blob.size / 1048576).toFixed(1)} MB (${ext.toUpperCase()}). Tap Save video.`;
+  };
+  rec.start(1000); $("recBtn").classList.add("on"); $("recBtn").textContent = "■ Stop recording"; $("aspect").disabled = true; $("saveLink").hidden = true;
+  $("recMsg").textContent = "Recording in real time — keep this screen open until the song ends.";
+  play();
+};
+
+// ---------- Boot ----------
+bindProject();
+requestAnimationFrame(frame);
+if (token) health(true).then(() => resumeJobs()); else setTimeout(openKeys, 400);
+})();
+</script>
+</body>
+</html>

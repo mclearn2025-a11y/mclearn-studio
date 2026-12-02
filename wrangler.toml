@@ -1,0 +1,36 @@
+name = "mclearn-studio"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# The studio page (public/index.html) is served at the root; API routes fall through to worker.js
+[assets]
+directory = "./public"
+not_found_handling = "none"
+
+# Cross-device project sync + daily video limit (already created in your account)
+[[d1_databases]]
+binding = "DB"
+database_name = "mclearn_studio_db"
+database_id = "9d952654-cf3f-4f02-b5a6-1c7983f62213"
+
+# Keyframes, audio stems, finished clips (turn on R2 once in the dashboard first)
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "mclearn-studio-media"
+
+[vars]
+# Max video jobs per day (Central time). Raise when you're comfortable with the cost.
+DAILY_VIDEO_LIMIT = "10"
+# Optional: lock the API to your studio's web address instead of "*"
+ALLOWED_ORIGIN = "https://mclearn-studio.mclearn2025.workers.dev"
+# One source of truth for every app's contact line and end-slate (GET /brand)
+LABEL = "McLearn Media LLC"
+ARTIST = "MP"
+WRITER = "Michael Shun McLaurin"
+CONTACT_PHONE = "601-808-9559"
+CONTACT_EMAIL = "mclearn2025@gmail.com"
+FAN_URL = "https://mclearn-songs.mclearn2025.workers.dev/mp/"
+
+# Secrets (set in Cloudflare dashboard -> studio-api -> Settings -> Variables and Secrets):
+#   GEMINI_API_KEY       your Google AI Studio key
+#   STUDIO_ACCESS_TOKEN  long random password the studio sends
