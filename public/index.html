@@ -144,7 +144,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><button id="presetBtn" class="pri">Load "Who Am I (Remastered)"</button><button id="newBtn" class="ghost">New blank project</button></div>
       <label class="f">Project title<input type="text" id="title"></label>
       <div class="grid2">
-        <label class="f">Cloud project ID<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
+        <label class="f">Cloud project ID (type one here, then Cloud load)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
         <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option></select></label>
       </div>
       <div class="grid2">
@@ -196,7 +196,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id);
-const API = location.origin; // page and API share one Cloudflare app
+const API = window.__STUDIO_API || location.origin; // page and API share one Cloudflare app
 const LS = { tok: "mclearn.studio.token", proj: "mclearn.studio.project" };
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -277,7 +277,11 @@ $("dur").onchange = (e) => { P.duration = Math.max(5, parseFloat(e.target.value)
 $("bpm").onchange = (e) => { P.bpm = parseFloat(e.target.value) || 90; save(); };
 $("character").oninput = (e) => { P.character = e.target.value; save(); };
 
-$("newBtn").onclick = () => { if (!confirm("Start a new blank project? Your current one stays in the cloud if you saved it.")) return; stop(); P = blank(); bindProject(); save(); };
+let newArmed = 0;
+$("newBtn").onclick = () => {
+  if (Date.now() - newArmed > 4000) { newArmed = Date.now(); $("newBtn").textContent = "Tap again to start fresh"; setTimeout(() => { $("newBtn").textContent = "New blank project"; }, 4000); toast("Your current project stays in the cloud if you used Cloud save."); return; }
+  newArmed = 0; $("newBtn").textContent = "New blank project"; stop(); P = blank(); bindProject(); save(); toast("New blank project started");
+};
 $("presetBtn").onclick = async () => {
   try {
     const { data } = await api("/presets/who-am-i");
@@ -301,7 +305,7 @@ $("pushBtn").onclick = async () => {
     toast(`Saved to cloud as "${data.projectId}" — open it on any device with that ID`); } catch (e) { toast(e.message); }
 };
 $("pullBtn").onclick = async () => {
-  const id = prompt("Cloud project ID to load:", P.projectId); if (!id) return;
+  const id = $("pid").value.trim(); if (!id) { toast("Type the cloud project ID in Project → Cloud project ID, then tap Cloud load"); $("pid").focus(); return; }
   try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = { ...blank(), ...data.payload }; bindProject(); save();
     toast(`Loaded "${id}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); } catch (e) { toast(e.message); }
 };
@@ -581,7 +585,16 @@ $("scrub").oninput = (e) => seek(parseFloat(e.target.value));
 document.addEventListener("keydown", (e) => { if (e.code === "Space" && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });
 
 // ---------- Record (real time, with audio) ----------
-let rec = null, chunks = [];
+let rec = null, chunks = [], lastBlob = null, lastName = "";
+// Inside a Claude page, plain downloads are blocked; use the platform's save capability when it's offered.
+let dl = null;
+try { if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then((d) => { dl = d; }).catch(() => {}); } catch {}
+$("saveLink").addEventListener("click", async (e) => {
+  if (!dl || !lastBlob) return;
+  e.preventDefault();
+  try { await dl.save({ filename: lastName, data: lastBlob }); toast("Video saved"); }
+  catch (err) { toast(err && err.code === "declined" ? "Save cancelled" : "Couldn't save here — open the live app in a browser to save"); }
+});
 function pickMime() { if (!window.MediaRecorder) return null; return ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) || null; }
 $("recBtn").onclick = () => {
   if (rec && rec.state === "recording") { rec.stop(); return; }
@@ -594,6 +607,7 @@ $("recBtn").onclick = () => {
     stop(); $("recBtn").classList.remove("on"); $("recBtn").textContent = "● Record video"; $("aspect").disabled = false;
     const ext = mime.includes("mp4") ? "mp4" : "webm"; const blob = new Blob(chunks, { type: mime.split(";")[0] });
     const name = `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_${P.aspect.replace(":", "x")}.${ext}`;
+    lastBlob = blob; lastName = name;
     const a = $("saveLink"); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
     $("recMsg").textContent = `Recorded ${(blob.size / 1048576).toFixed(1)} MB (${ext.toUpperCase()}). Tap Save video.`;
   };
