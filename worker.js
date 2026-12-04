@@ -43,7 +43,7 @@ export default {
             status: "connected",
             studio: "McLearn Media Studio Edge Proxy",
             worker: url.host,
-            storage: env.MEDIA_BUCKET ? "ready" : "missing (turn on R2)",
+            storage: storageKind(env) === "r2" ? "ready" : storageKind(env) === "kv" ? "ready (KV backup, 25 MB per file — turn on R2 for more)" : "missing",
             database: env.DB ? "ready" : "missing",
             geminiKey: env.GEMINI_API_KEY ? "set" : "missing",
             videosLeftToday: env.DB ? await videosLeft(env) : null,
@@ -146,12 +146,12 @@ async function generateImage(env, url, model, prompt, aspectRatio, faceLock, ref
 
   const mime = part.inlineData.mimeType || "image/png";
   const key = `keyframes/${Date.now()}-${crypto.randomUUID()}.${mime.includes("jpeg") ? "jpg" : "png"}`;
-  await requireBucket(env).put(key, b64ToBytes(part.inlineData.data), { httpMetadata: { contentType: mime } });
+  await putMedia(env, key, b64ToBytes(part.inlineData.data), mime);
   return json({ ok: true, type: "image", model, faceLock, referencesUsed: refs.length, r2Key: key, mediaUrl: `${url.origin}/media/${key}` }, 200, cors);
 }
 
 async function generateVideo(env, url, model, prompt, aspectRatio, resolution, faceLock, refs, cors) {
-  requireBucket(env);
+  requireStorage(env);
   const left = await videosLeft(env);
   if (left <= 0) {
     return json({ error: "Daily video limit reached", limit: dailyLimit(env), resetsAt: "midnight Central" }, 429, cors);
@@ -226,7 +226,7 @@ async function saveVideoIfReady(env, url, data) {
   }
 
   const key = `clips/${Date.now()}-${crypto.randomUUID()}.mp4`;
-  await requireBucket(env).put(key, bytes, { httpMetadata: { contentType: video.mime_type || "video/mp4" } });
+  await putMedia(env, key, bytes, video.mime_type || "video/mp4");
   if (data.id) {
     await env.DB.prepare(`INSERT OR REPLACE INTO video_jobs (id, r2_key, created_at) VALUES (?1, ?2, ?3)`)
       .bind(data.id, key, Date.now())
@@ -252,40 +252,102 @@ function callInteractions(env, body) {
   });
 }
 
-// ---------- Media ----------
+// ---------- Media storage: R2 when it's on, KV backup until then ----------
+// R2 is preferred (no file-size cap, streams video). KV needs no card but caps files at 25 MB.
+// Reads check R2 first, then KV, so files saved before R2 was turned on keep working.
 
-async function serveMedia(env, key, request, cors) {
-  if (!env.MEDIA_BUCKET || !key || key.includes("..")) return new Response("Not Found", { status: 404, headers: cors });
-  const range = request.headers.get("Range");
-  const object = await env.MEDIA_BUCKET.get(key, range ? { range: request.headers } : undefined);
-  if (!object) return new Response("Not Found", { status: 404, headers: cors });
+const KV_MAX = 25 * 1024 * 1024;
 
-  const headers = new Headers(cors);
-  object.writeHttpMetadata(headers);
-  headers.set("Cache-Control", "public, max-age=31536000, immutable");
-  headers.set("Accept-Ranges", "bytes");
-  headers.set("ETag", object.httpEtag);
-
-  // Range support so iPhone/iPad video players can scrub.
-  if (range && object.range) {
-    const { offset = 0, length = object.size - offset } = object.range;
-    headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${object.size}`);
-    headers.set("Content-Length", String(length));
-    return new Response(object.body, { status: 206, headers });
-  }
-  headers.set("Content-Length", String(object.size));
-  return new Response(object.body, { headers });
+function storageKind(env) {
+  if (env.MEDIA_BUCKET) return "r2";
+  if (env.MEDIA_KV) return "kv";
+  return null;
 }
 
-function requireBucket(env) {
-  if (!env.MEDIA_BUCKET) throw new Error("Media storage (R2) is not connected yet");
-  return env.MEDIA_BUCKET;
+function maxFile(env) {
+  return storageKind(env) === "r2" ? 50 * 1024 * 1024 : KV_MAX;
+}
+
+async function putMedia(env, key, bytes, type) {
+  const kind = storageKind(env);
+  if (kind === "r2") return env.MEDIA_BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+  if (kind === "kv") {
+    if (bytes.length > KV_MAX) throw new Error("File is over 25 MB — turn on R2 storage for bigger files");
+    return env.MEDIA_KV.put(key, bytes, { metadata: { type, size: bytes.length } });
+  }
+  throw new Error("Media storage is not connected yet");
+}
+
+// Returns { size, type, etag, body (stream or bytes), range? } or null.
+async function getMedia(env, key, rangeHeaders) {
+  if (env.MEDIA_BUCKET) {
+    const o = await env.MEDIA_BUCKET.get(key, rangeHeaders ? { range: rangeHeaders } : undefined);
+    if (o) return { size: o.size, type: o.httpMetadata?.contentType || "application/octet-stream", etag: o.httpEtag, body: o.body, range: o.range, r2: o };
+  }
+  if (env.MEDIA_KV) {
+    const { value, metadata } = await env.MEDIA_KV.getWithMetadata(key, { type: "arrayBuffer" });
+    if (value) return { size: value.byteLength, type: metadata?.type || "application/octet-stream", etag: `"${key.length}-${value.byteLength}"`, bytes: new Uint8Array(value) };
+  }
+  return null;
+}
+
+async function getMediaBytes(env, key) {
+  const m = await getMedia(env, key);
+  if (!m) return null;
+  return { ...m, bytes: m.bytes || new Uint8Array(await m.r2.arrayBuffer()) };
+}
+
+function parseRange(h, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h || "");
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  let start, end;
+  if (m[1] === "") { start = Math.max(0, size - parseInt(m[2], 10)); end = size - 1; }
+  else { start = parseInt(m[1], 10); end = m[2] === "" ? size - 1 : Math.min(size - 1, parseInt(m[2], 10)); }
+  if (start > end || start >= size) return null;
+  return { start, end };
+}
+
+async function serveMedia(env, key, request, cors) {
+  if (!storageKind(env) || !key || key.includes("..")) return new Response("Not Found", { status: 404, headers: cors });
+  const rangeH = request.headers.get("Range");
+  const m = await getMedia(env, key, rangeH ? request.headers : null);
+  if (!m) return new Response("Not Found", { status: 404, headers: cors });
+
+  const headers = new Headers(cors);
+  headers.set("Content-Type", m.type);
+  headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  headers.set("Accept-Ranges", "bytes");
+  headers.set("ETag", m.etag);
+
+  // Range support so iPhone/iPad video players can scrub.
+  if (m.r2) {
+    if (rangeH && m.range) {
+      const { offset = 0, length = m.size - offset } = m.range;
+      headers.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${m.size}`);
+      headers.set("Content-Length", String(length));
+      return new Response(m.body, { status: 206, headers });
+    }
+    headers.set("Content-Length", String(m.size));
+    return new Response(m.body, { headers });
+  }
+  const r = rangeH ? parseRange(rangeH, m.size) : null;
+  if (r) {
+    headers.set("Content-Range", `bytes ${r.start}-${r.end}/${m.size}`);
+    headers.set("Content-Length", String(r.end - r.start + 1));
+    return new Response(m.bytes.slice(r.start, r.end + 1), { status: 206, headers });
+  }
+  headers.set("Content-Length", String(m.size));
+  return new Response(m.bytes, { headers });
+}
+
+function requireStorage(env) {
+  if (!storageKind(env)) throw new Error("Media storage is not connected yet");
 }
 
 const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips" };
-const MAX_UPLOAD = 50 * 1024 * 1024;
 
 async function upload(env, url, request, cors) {
+  requireStorage(env);
   const kind = UPLOAD_KINDS[url.searchParams.get("kind") || "cast"];
   if (!kind) return json({ error: "kind must be cast, audio, keyframe or clip" }, 400, cors);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim();
@@ -294,25 +356,26 @@ async function upload(env, url, request, cors) {
   }
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (!bytes.length) return json({ error: "Empty file" }, 400, cors);
-  if (bytes.length > MAX_UPLOAD) return json({ error: "File is over 50 MB" }, 413, cors);
+  const max = maxFile(env);
+  if (bytes.length > max) return json({ error: `File is over ${max / 1048576} MB` }, 413, cors);
   const ext = type.split("/")[1].replace("mpeg", "mp3").replace("x-", "").replace("jpeg", "jpg");
   const key = `${kind}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-  await requireBucket(env).put(key, bytes, { httpMetadata: { contentType: type } });
-  return json({ ok: true, r2Key: key, mediaUrl: `${url.origin}/media/${key}`, bytes: bytes.length }, 200, cors);
+  await putMedia(env, key, bytes, type);
+  return json({ ok: true, r2Key: key, mediaUrl: `${url.origin}/media/${key}`, bytes: bytes.length, storage: storageKind(env) }, 200, cors);
 }
 
-// Up to 3 cast photos from R2, sent as reference images (each must be under 7 MB).
+// Up to 3 cast photos from storage, sent as reference images (each must be under 7 MB).
 async function loadReferences(env, keys) {
   if (!Array.isArray(keys) || !keys.length) return [];
+  requireStorage(env);
   const out = [];
   for (const key of keys.slice(0, 3)) {
     if (typeof key !== "string" || key.includes("..") || !/^(cast|keyframes)\//.test(key)) continue;
-    const obj = await requireBucket(env).get(key);
-    if (!obj) throw new Error(`Reference photo not found: ${key}`);
-    if (obj.size > 7 * 1024 * 1024) throw new Error(`Reference photo too large (max 7 MB): ${key}`);
-    const mime = obj.httpMetadata?.contentType || "image/jpeg";
-    if (!mime.startsWith("image/")) continue;
-    out.push({ mime, b64: bytesToB64(new Uint8Array(await obj.arrayBuffer())) });
+    const m = await getMediaBytes(env, key);
+    if (!m) throw new Error(`Reference photo not found: ${key}`);
+    if (m.size > 7 * 1024 * 1024) throw new Error(`Reference photo too large (max 7 MB): ${key}`);
+    if (!m.type.startsWith("image/")) continue;
+    out.push({ mime: m.type, b64: bytesToB64(m.bytes) });
   }
   return out;
 }

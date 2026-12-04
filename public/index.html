@@ -234,8 +234,8 @@ function setConn(kind, text) { const p = $("connPill"); p.className = "pill " + 
 async function health(quiet) {
   try {
     const { data } = await api("/health");
-    const missing = [data.storage !== "ready" && "storage (R2)", data.geminiKey !== "set" && "Gemini key"].filter(Boolean);
-    setConn(missing.length ? "warn" : "ok", missing.length ? "Connected — missing " + missing.join(", ") : "Connected");
+    const missing = [!String(data.storage).startsWith("ready") && "storage", data.geminiKey !== "set" && "Gemini key"].filter(Boolean);
+    setConn(missing.length ? "warn" : "ok", missing.length ? "Connected — missing " + missing.join(", ") : (String(data.storage).includes("KV") ? "Connected (backup storage)" : "Connected"));
     const vp = $("vidPill"); vp.hidden = data.videosLeftToday == null; vp.textContent = `${data.videosLeftToday} AI videos left today`;
     $("healthOut").textContent = `Storage: ${data.storage} · Database: ${data.database} · Gemini key: ${data.geminiKey} · Videos left today: ${data.videosLeftToday}`;
     return data;

@@ -15,10 +15,11 @@ mclearn-studio/
 
 ## Already done for you
 - D1 database `mclearn_studio_db` created in your Cloudflare account, tables ready.
-- Database ID filled into `wrangler.toml`.
+- KV storage `mclearn-studio-media-kv` created as no-card backup storage (25 MB per file).
+- Both IDs filled into `wrangler.toml`. The app deploys and works today without R2.
 
 ## Deploy — 5 steps, all from your phone or Chromebook
-1. **Turn on storage (one time):** dash.cloudflare.com → **R2 Object Storage** → Enable (free tier; asks for a card) → **Create bucket** named exactly `mclearn-studio-media`.
+1. **(Optional, recommended later) R2 storage:** dash.cloudflare.com → **R2 Object Storage** → Enable (free tier; asks for a card). Then tell Claude — it creates the bucket and switches the app over; old files keep working.
 2. **GitHub:** create a **private** repo named `mclearn-studio`. Upload `worker.js`, `wrangler.toml`, `README.md`, `.gitignore`, then **Add file → Create new file**, type `public/index.html` as the name (the slash makes the folder) and paste the studio page in. Commit.
 3. **Cloudflare:** Workers & Pages → **Create** → **Import a repository** → `mclearn-studio` → Deploy. Leave build command empty; deploy command stays `npx wrangler deploy`.
    If the repo isn't listed: github.com/settings/installations → Cloudflare Workers and Pages → Configure → add `mclearn-studio`.

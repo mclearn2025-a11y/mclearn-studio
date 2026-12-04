@@ -13,10 +13,16 @@ binding = "DB"
 database_name = "mclearn_studio_db"
 database_id = "9d952654-cf3f-4f02-b5a6-1c7983f62213"
 
-# Keyframes, audio stems, finished clips (turn on R2 once in the dashboard first)
-[[r2_buckets]]
-binding = "MEDIA_BUCKET"
-bucket_name = "mclearn-studio-media"
+# Media storage, backup: Workers KV (no card needed, 25 MB per file). Already created in your account.
+[[kv_namespaces]]
+binding = "MEDIA_KV"
+id = "744d4d29fada4c0a9b83d80f3b7fdafa"
+
+# Media storage, preferred: R2. After R2 is turned on in the dashboard and the bucket exists,
+# remove the "# " from the 3 lines below. The app switches to R2 by itself and still reads old KV files.
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "mclearn-studio-media"
 
 [vars]
 # Max video jobs per day (Central time). Raise when you're comfortable with the cost.
