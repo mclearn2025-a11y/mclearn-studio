@@ -38,6 +38,16 @@ mclearn-studio/
 - **Cloud save / Cloud load** with project ID `who-am-i-master` to move between iPhone, iPad and Chromebook.
 - **Record video** → plays the whole song in real time with lyrics and the McLearn Media end-slate, then **Save video**.
 
+## Video types (Studio → "What are you making?")
+Full music video · Lyric video · TikTok short (15/30/60 s) · Facebook/Instagram Reel (15–90 s) · Facebook feed post (4:5) · Release promo/ad (auto voice-over script) · Story/short film (narration) · Audio visualizer (square, music-reactive bars).
+Each sets the shape, length, shot plan, lyric look, hook text and end-card length. Song, lyrics, cast and voice-overs carry over.
+
+**Short-form tools:** hook text (first 3 s), start the song at any time or lyric line, TikTok/Reels safe-zone guides (never recorded), post-caption writer for TikTok / Facebook / Instagram / YouTube Shorts with your fan link.
+
+**Image choices:** 12 styles (cinematic, photoreal, illustrated poster, comic, anime-inspired, watercolor, oil, noir, neon, vintage 35mm, 3D, minimal) and 1–4 choices per shot — tap the one you want. Each choice is a separate Gemini image.
+
+**Voice-overs:** `POST /voice` — Gemini 3.8 Flash TTS, 30 voices, delivery presets (radio announcer, warm narrator, movie trailer, hype, calm, whisper, custom). Placed on the timeline, mixed into recordings, music lowers automatically while a voice speaks.
+
 ## Settings (wrangler.toml → [vars])
 | Setting | Default | Meaning |
 |---|---|---|
@@ -48,9 +58,10 @@ mclearn-studio/
 | Route | Token | Purpose |
 |---|---|---|
 | GET /health | yes | Status + videos left today |
-| POST /generate | yes | `{prompt, model, aspectRatio, resolution, faceLock, references}` |
+| POST /generate | yes | `{prompt, model, aspectRatio, resolution, faceLock, references, variations}` (1–4 image choices) |
 | GET /jobs/:id | yes | Checks a video; saves finished clip to storage |
-| POST /upload?kind=cast\|audio\|keyframe\|clip | yes | Raw file → storage (50 MB max) |
+| POST /upload?kind=cast\|audio\|keyframe\|clip\|voice | yes | Raw file → storage (50 MB R2 / 25 MB KV) |
+| POST /voice | yes | `{text, voice, style}` → WAV voice-over |
 | GET/POST /project, GET /projects | yes | Cloud sync |
 | GET /presets/who-am-i | yes | Who Am I template |
 | GET /brand | no | Label & contact info |

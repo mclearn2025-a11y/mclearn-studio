@@ -93,6 +93,16 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog form{display:flex;flex-direction:column;gap:12px}
 .toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--brand);padding:10px 16px;border-radius:var(--r2);font-size:.86rem;z-index:50;max-width:92vw;display:none}
 .toast.show{display:block}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.type{min-height:64px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;padding:10px 12px}
+.type b{font-size:.86rem}.type small{font-size:.72rem;color:var(--muted);font-weight:500}
+.type.on{border-color:var(--brand);background:#2a1a12}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.opt{padding:0;min-height:0;border:2px solid transparent;border-radius:var(--r1);overflow:hidden;background:#000;aspect-ratio:16/9}
+.opt.on{border-color:var(--brand)}.opt img{width:100%;height:100%;object-fit:cover;display:block}
+.vo{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:8px}
+.vo audio{width:100%;height:36px}
+@media(max-width:600px){header{position:static}}
 footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -125,6 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <a id="saveLink" class="btn" hidden>⬇ Save video</a>
         <label class="chk"><input type="checkbox" id="lyrOn" checked> Lyrics</label>
         <label class="chk"><input type="checkbox" id="slateOn" checked> McLearn Media end-slate</label>
+        <label class="chk"><input type="checkbox" id="safeOn"> TikTok/Reels safe zones</label>
         <span class="muted" id="recMsg"></span>
       </div>
     </section>
@@ -139,13 +150,37 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
   </div>
 
   <div class="col">
+    <section class="card" aria-labelledby="h-type">
+      <h2 id="h-type"><span class="n">03</span> What are you making?</h2>
+      <div class="types" id="types"></div>
+      <div class="grid2">
+        <label class="f">Length<select id="lenSel"></select></label>
+        <label class="f">Image style (all shots)<select id="styleSel"></select></label>
+      </div>
+      <p class="muted" id="typeMsg">Pick a type. It sets the shape, length, shots, captions and end card. Your song, lyrics, cast and voice-overs stay.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-short">
+      <h2 id="h-short"><span class="n">04</span> Short-form settings</h2>
+      <label class="f">Hook text (big words in the first 3 seconds; leave empty for none)<input type="text" id="hook" maxlength="80" placeholder="e.g. Who am I when the crowd goes home?"></label>
+      <div class="grid2">
+        <label class="f">Song starts at (m:ss)<input type="text" id="audioStart" inputmode="decimal" placeholder="0:00"></label>
+        <label class="f">…or start at a lyric line<select id="startLine"><option value="">Choose a line</option></select></label>
+      </div>
+      <div class="grid2">
+        <label class="f">End card length (seconds)<input type="number" id="slateSecs" min="0" max="10" step="0.5"></label>
+        <label class="f">Lyric look<select id="lyricMode"><option value="subtitle">Subtitles (bottom)</option><option value="big">Big centered (lyric video)</option><option value="off">No lyrics</option></select></label>
+      </div>
+      <p class="note">TikTok and Reels cover the bottom and right edge with buttons and captions. Turn on <b>safe zones</b> under the preview to see them. Guides show only while editing, never in the recording.</p>
+    </section>
+
     <section class="card" aria-labelledby="h-proj">
-      <h2 id="h-proj"><span class="n">03</span> Project</h2>
+      <h2 id="h-proj"><span class="n">05</span> Project</h2>
       <div class="row"><button id="presetBtn" class="pri">Load "Who Am I (Remastered)"</button><button id="newBtn" class="ghost">New blank project</button></div>
       <label class="f">Project title<input type="text" id="title"></label>
       <div class="grid2">
         <label class="f">Cloud project ID (type one here, then Cloud load)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
-        <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option></select></label>
+        <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option><option value="4:5">4:5 Facebook &amp; Instagram feed</option><option value="1:1">1:1 Square post</option></select></label>
       </div>
       <div class="grid2">
         <label class="f">Length (seconds)<input type="number" id="dur" min="5" step="0.01"></label>
@@ -155,7 +190,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     </section>
 
     <section class="card" aria-labelledby="h-audio">
-      <h2 id="h-audio"><span class="n">04</span> Master audio</h2>
+      <h2 id="h-audio"><span class="n">06</span> Master audio</h2>
       <div class="row">
         <label class="btn">♫ Choose song<input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"></label>
         <span class="muted" id="audioMsg">No song loaded — the preview runs silent.</span>
@@ -163,17 +198,34 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <p class="note">Songs are saved to your McLearn storage so the project opens with audio on every device. MP3 or M4A recommended (WAV over 50 MB won't upload).</p>
     </section>
 
+    <section class="card" aria-labelledby="h-vo">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-vo"><span class="n">07</span> Voice-overs</h2>
+        <button id="addVo">+ Voice-over</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="duckOn" checked> Lower the music while a voice is speaking</label>
+      <div id="vos" style="display:flex;flex-direction:column;gap:10px"></div>
+      <p class="note">Voices are made by Google's Gemini text-to-speech (30 voices). Write exactly what should be said; the style box sets the delivery. They're AI voices, not real people.</p>
+    </section>
+
     <section class="card" aria-labelledby="h-cast">
-      <h2 id="h-cast"><span class="n">05</span> Cast &amp; face lock</h2>
+      <h2 id="h-cast"><span class="n">08</span> Cast &amp; face lock</h2>
       <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
       <div class="cast" id="cast"></div>
       <p class="note">Tick a photo on a shot and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
     </section>
 
     <section class="card" aria-labelledby="h-lyr">
-      <h2 id="h-lyr"><span class="n">06</span> On-screen lyrics</h2>
+      <h2 id="h-lyr"><span class="n">09</span> On-screen lyrics</h2>
       <label class="f">One line each: <code>[m:ss.xx] LINE | subline | seconds on screen</code><textarea id="lyrics" style="min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem"></textarea></label>
       <div class="row"><button id="lyrApply">Apply lyrics</button><span class="muted" id="lyrMsg"></span></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-cap">
+      <h2 id="h-cap"><span class="n">10</span> Post caption</h2>
+      <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
+      <textarea id="caption" style="min-height:140px" aria-label="Post caption"></textarea>
+      <p class="note">TikTok and Facebook ask creators to label realistic AI-made visuals. Switch on the platform's AI-generated label when you post.</p>
     </section>
   </div>
 </main>
@@ -208,6 +260,45 @@ const fmtLrc = (s) => { const m = Math.floor(s / 60), r = (s - m * 60).toFixed(2
 let toastTimer;
 const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).slice(0, 8);
+const parseTime = (v) => { v = String(v || "").trim(); if (!v) return 0; const m = v.match(/^(\d+):(\d+(?:\.\d+)?)$/); return Math.max(0, m ? parseInt(m[1], 10) * 60 + parseFloat(m[2]) : parseFloat(v) || 0); };
+
+// What are you making? Each type sets shape, length, shot plan, lyric look, hook and end card.
+const TYPES = {
+  music:      { label: "Full music video", note: "Whole song, 16:9", aspect: "16:9", lens: ["song"], lyricMode: "subtitle", slate: 6, hook: false, plan: "acts" },
+  lyric:      { label: "Lyric video", note: "Big lyrics over art", aspect: "16:9", lens: ["song", 60, 30], lyricMode: "big", slate: 6, hook: false, plan: "even" },
+  tiktok:     { label: "TikTok short", note: "9:16 · 15–60 s", aspect: "9:16", lens: [30, 15, 60], lyricMode: "subtitle", slate: 3, hook: true, plan: "short", platform: "tiktok" },
+  reel:       { label: "Facebook / Instagram Reel", note: "9:16 · 15–90 s", aspect: "9:16", lens: [30, 15, 60, 90], lyricMode: "subtitle", slate: 3, hook: true, plan: "short", platform: "facebook" },
+  feed:       { label: "Facebook feed post", note: "4:5 · 15–60 s", aspect: "4:5", lens: [30, 15, 60], lyricMode: "subtitle", slate: 3, hook: true, plan: "short", platform: "facebook" },
+  promo:      { label: "Release promo / ad", note: "Voice-over + hook", aspect: "9:16", lens: [15, 30], lyricMode: "off", slate: 4, hook: true, plan: "short", platform: "tiktok", vo: true },
+  story:      { label: "Story / short film", note: "Narrated scenes", aspect: "16:9", lens: [180, 60, 600], lyricMode: "off", slate: 6, hook: false, plan: "even", narrate: true },
+  visualizer: { label: "Audio visualizer", note: "Music-reactive bars", aspect: "1:1", lens: ["song", 60, 30], lyricMode: "subtitle", slate: 5, hook: false, plan: "even", bars: true },
+};
+const STYLES = [
+  ["cinematic", "Cinematic film still", "cinematic film still, dramatic lighting, anamorphic lens, shallow depth of field, rich color grade"],
+  ["photo", "Photoreal", "photorealistic, natural light, 50mm lens, true-to-life detail"],
+  ["poster", "Illustrated poster", "bold illustrated poster art, clean shapes, strong silhouette, limited palette"],
+  ["comic", "Comic / graphic novel", "graphic novel panel, inked lines, halftone shading, dramatic angles"],
+  ["anime", "Anime-inspired", "anime-inspired illustration of an original character, cel shading, expressive lighting"],
+  ["watercolor", "Watercolor", "soft watercolor painting, paper texture, gentle washes"],
+  ["oil", "Oil painting", "classical oil painting, visible brush strokes, deep chiaroscuro"],
+  ["noir", "Black & white noir", "black and white film noir, hard shadows, high contrast"],
+  ["neon", "Neon night", "neon-lit night scene, wet reflections, magenta and teal glow"],
+  ["vintage", "Vintage 35mm film", "vintage 35mm film photo, natural grain, warm faded color"],
+  ["render3d", "3D render", "polished 3D render, soft global illumination, studio lighting"],
+  ["minimal", "Minimal graphic", "minimal flat graphic design, bold negative space, two-tone palette"],
+];
+const styleText = (k) => (STYLES.find((x) => x[0] === k) || [])[2] || "";
+const VOICES = [["Charon","Informative"],["Sulafat","Warm"],["Gacrux","Mature"],["Algenib","Gravelly"],["Orus","Firm"],["Alnilam","Firm"],["Kore","Firm"],["Fenrir","Excitable"],["Puck","Upbeat"],["Laomedeia","Upbeat"],["Sadachbia","Lively"],["Zephyr","Bright"],["Autonoe","Bright"],["Algieba","Smooth"],["Despina","Smooth"],["Iapetus","Clear"],["Erinome","Clear"],["Schedar","Even"],["Rasalgethi","Informative"],["Sadaltager","Knowledgeable"],["Achird","Friendly"],["Zubenelgenubi","Casual"],["Callirrhoe","Easy-going"],["Umbriel","Easy-going"],["Aoede","Breezy"],["Leda","Youthful"],["Enceladus","Breathy"],["Achernar","Soft"],["Vindemiatrix","Gentle"],["Pulcherrima","Forward"]];
+const VO_STYLES = [
+  ["announcer", "Radio announcer", "confident, upbeat radio announcer, clear and punchy"],
+  ["narrator", "Warm narrator", "warm, steady storyteller, unhurried"],
+  ["trailer", "Movie trailer", "deep, dramatic movie-trailer delivery with weighty pauses"],
+  ["hype", "Hype / energy", "high energy, excited, building hype"],
+  ["intimate", "Calm & close", "calm, intimate, close to the microphone"],
+  ["whisper", "Whispered", "soft whisper, mysterious"],
+  ["custom", "Custom…", ""],
+];
+const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080] };
 
 // ---------- Brand (one source of truth from the worker) ----------
 let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/" };
@@ -258,9 +349,10 @@ $("keysForm").addEventListener("submit", async (e) => {
 const blank = () => ({
   title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
   character: "", audio: null, cast: [], lyrics: [],
+  type: "music", style: "cinematic", hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
   shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
-let P = load() || blank();
+let P = Object.assign(blank(), load() || {});
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
 let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set(LS.proj, JSON.stringify(P)), 300); }
 
@@ -268,14 +360,144 @@ function bindProject() {
   $("title").value = P.title; $("pid").value = P.projectId; $("aspect").value = P.aspect;
   $("dur").value = P.duration; $("bpm").value = P.bpm; $("character").value = P.character || "";
   $("lyrics").value = lyricsToText(P.lyrics);
-  setAspect(); renderShots(); renderCast(); paintAudio(); retime();
+  $("hook").value = P.hook || ""; $("audioStart").value = P.audioStart ? fmtLrc(P.audioStart).replace(/\.00$/, "") : "";
+  $("slateSecs").value = P.slateSecs; $("lyricMode").value = P.lyricMode; $("duckOn").checked = P.duck !== false;
+  $("styleSel").value = P.style || "cinematic"; $("capPlat").value = P.platform || "tiktok"; $("caption").value = P.caption || "";
+  setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime();
 }
 $("title").oninput = (e) => { P.title = e.target.value; save(); };
 $("pid").onchange = (e) => { P.projectId = e.target.value.trim().replace(/[^\w.-]/g, "-") || P.projectId; e.target.value = P.projectId; save(); };
-$("aspect").onchange = (e) => { P.aspect = e.target.value; setAspect(); save(); };
+$("aspect").onchange = (e) => { P.aspect = e.target.value; setAspect(); renderShots(); save(); };
 $("dur").onchange = (e) => { P.duration = Math.max(5, parseFloat(e.target.value) || 60); retime(); save(); };
 $("bpm").onchange = (e) => { P.bpm = parseFloat(e.target.value) || 90; save(); };
 $("character").oninput = (e) => { P.character = e.target.value; save(); };
+
+// ---------- Video type ----------
+const songLen = () => (au.duration && isFinite(au.duration) ? Math.round(au.duration * 100) / 100 : (P.songLen || 0));
+function lenLabel(v) { if (v === "song") return "Whole song" + (songLen() ? ` (${fmt(songLen())})` : ""); return v > 60 && v % 60 === 0 ? `${v / 60} minutes` : `${v} seconds`; }
+function renderTypes() {
+  const box = $("types"); box.replaceChildren();
+  Object.entries(TYPES).forEach(([k, ty]) => {
+    const b = document.createElement("button"); b.className = "type" + (P.type === k ? " on" : ""); b.type = "button"; b.setAttribute("aria-pressed", P.type === k);
+    const bb = document.createElement("b"); bb.textContent = ty.label; const sm = document.createElement("small"); sm.textContent = ty.note; b.append(bb, sm);
+    b.onclick = () => pickType(k, b); box.append(b);
+  });
+  const ty = TYPES[P.type] || TYPES.music, sel = $("lenSel"); sel.replaceChildren();
+  ty.lens.forEach((v) => { const o = document.createElement("option"); o.value = v; o.textContent = lenLabel(v); sel.append(o); });
+  const cur = ty.lens.find((v) => v !== "song" && Math.abs(v - P.duration) < 0.5) || (ty.lens.includes("song") ? "song" : ty.lens[0]);
+  sel.value = String(cur);
+  const sty = $("styleSel"); if (!sty.options.length) STYLES.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sty.append(o); });
+  sty.value = P.style || "cinematic";
+}
+let typeArmed = { k: null, at: 0 };
+function pickType(k, btn) {
+  const hasMedia = P.shots.some((x) => x.media);
+  if (hasMedia && P.type !== k && !(typeArmed.k === k && Date.now() - typeArmed.at < 4000)) {
+    typeArmed = { k, at: Date.now() }; btn.querySelector("small").textContent = "Tap again — shots get re-laid out";
+    toast("Your shot images carry over in order; timings change."); return;
+  }
+  typeArmed = { k: null, at: 0 }; applyType(k, TYPES[k].lens[0]);
+}
+$("lenSel").onchange = (e) => applyType(P.type, e.target.value === "song" ? "song" : parseFloat(e.target.value));
+$("styleSel").onchange = (e) => { P.style = e.target.value; save(); toast("New images will use: " + e.target.selectedOptions[0].textContent); };
+
+function shotPlan(ty, D) {
+  if (ty.plan === "short") {
+    const out = [{ a: 0, b: Math.min(3, D), title: "HOOK", prompt: "Striking, high-contrast opening image that stops the scroll" }];
+    let t0 = out[0].b, n = 1; const body = D - t0; const parts = Math.max(1, Math.ceil(body / 10));
+    for (let i = 0; i < parts; i++) { const b = i === parts - 1 ? D : t0 + body / parts; out.push({ a: t0, b, title: `SCENE ${n++}`, prompt: "" }); t0 = b; }
+    return out;
+  }
+  const count = ty.plan === "acts" ? 5 : Math.max(3, Math.min(12, Math.round(D / 20)));
+  return Array.from({ length: count }, (_, i) => ({ a: (D * i) / count, b: (D * (i + 1)) / count, title: ty.plan === "acts" ? `ACT ${["I","II","III","IV","V"][i]}` : `SCENE ${i + 1}`, prompt: "" }));
+}
+function applyType(k, len) {
+  const ty = TYPES[k]; stop();
+  const D = len === "song" ? (songLen() || 180) : len;
+  if (len === "song" && !songLen()) toast("Load the song so the video matches its exact length");
+  const old = P.shots.slice().sort((a, b) => a.start - b.start);
+  P.type = k; P.aspect = ty.aspect; P.duration = Math.round(D * 100) / 100; P.slateSecs = ty.slate; P.lyricMode = ty.lyricMode; P.platform = ty.platform || P.platform;
+  if (!ty.hook) P.hook = ""; else if (!P.hook) P.hook = (P.title || "").split("—")[0].trim().slice(0, 60);
+  if (len === "song") P.audioStart = 0;
+  P.shots = shotPlan(ty, P.duration).map((x, i) => { const o = old[i];
+    return { id: uid(), title: x.title, start: Math.round(x.a * 100) / 100, end: Math.round(x.b * 100) / 100,
+      prompt: (o && o.prompt) || x.prompt, model: "gemini-3.1-flash-image", useCharacter: o ? o.useCharacter : !!P.character,
+      refs: o ? o.refs : (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: o ? o.media : null, options: o ? o.options : null, job: null }; });
+  if (ty.vo && !P.voices.length) P.voices.push(newVoice(`New music from ${brand.artist}. ${P.title.split("—")[0].trim()}. Out now on every platform. Hear the full song at the link.`, 0.4, "Sulafat", "announcer"));
+  if (ty.narrate && !P.voices.length) P.voices.push(newVoice("", 0.5, "Gacrux", "narrator"));
+  bindProject(); save(); $("typeMsg").textContent = `${ty.label}: ${P.aspect}, ${fmt(P.duration)}, ${P.shots.length} shots, ${P.slateSecs}s end card.`;
+}
+
+// ---------- Short-form settings ----------
+$("hook").oninput = (e) => { P.hook = e.target.value; save(); };
+$("audioStart").onchange = (e) => { P.audioStart = parseTime(e.target.value); e.target.value = P.audioStart ? fmtLrc(P.audioStart) : ""; seek(0); save(); };
+$("startLine").onchange = (e) => { if (e.target.value === "") return; P.audioStart = Math.max(0, parseFloat(e.target.value) - 0.4); $("audioStart").value = fmtLrc(P.audioStart); seek(0); save(); toast("Song now starts just before that line"); };
+$("slateSecs").onchange = (e) => { P.slateSecs = Math.min(10, Math.max(0, parseFloat(e.target.value) || 0)); save(); };
+$("lyricMode").onchange = (e) => { P.lyricMode = e.target.value; save(); };
+$("duckOn").onchange = (e) => { P.duck = e.target.checked; save(); };
+function fillStartLines() {
+  const sel = $("startLine"); sel.replaceChildren(new Option("Choose a line", ""));
+  (P.lyrics || []).forEach((c) => sel.append(new Option(`${fmt(c.t)}  ${c.line.slice(0, 48)}`, c.t)));
+}
+
+// ---------- Voice-overs ----------
+function newVoice(text = "", start = 0, voice = "Charon", stylePreset = "narrator") { return { id: uid(), text, start, voice, stylePreset, style: "", vol: 1, media: null }; }
+$("addVo").onclick = () => { const last = P.voices[P.voices.length - 1]; P.voices.push(newVoice("", last && last.media ? +(last.start + last.media.seconds + 0.3).toFixed(2) : 0)); renderVoices(); save(); };
+function renderVoices() {
+  const box = $("vos"); box.replaceChildren();
+  if (!P.voices.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No voice-overs yet. Add one for a promo, a story narration or an intro."; box.append(p); return; }
+  P.voices.forEach((v, i) => {
+    const el = document.createElement("div"); el.className = "vo";
+    const tx = document.createElement("textarea"); tx.value = v.text; tx.maxLength = 2000; tx.placeholder = "Exactly what the voice should say…"; tx.setAttribute("aria-label", "Voice-over words");
+    tx.oninput = () => { v.text = tx.value; if (v.media) { v.media = null; sum.textContent = "Words changed — tap Make voice again"; } save(); };
+    const row = document.createElement("div"); row.className = "grid2";
+    const vs = document.createElement("select"); vs.setAttribute("aria-label", "Voice"); VOICES.forEach(([n, d]) => vs.append(new Option(`${n} — ${d}`, n))); vs.value = v.voice;
+    vs.onchange = () => { v.voice = vs.value; v.media = null; save(); renderVoices(); };
+    const ss = document.createElement("select"); ss.setAttribute("aria-label", "Delivery"); VO_STYLES.forEach(([k, l]) => ss.append(new Option(l, k))); ss.value = v.stylePreset;
+    ss.onchange = () => { v.stylePreset = ss.value; v.media = null; save(); renderVoices(); };
+    row.append(lab("Voice", vs), lab("Delivery", ss));
+    const parts = [el, tx, row];
+    if (v.stylePreset === "custom") { const cs = document.createElement("input"); cs.type = "text"; cs.maxLength = 300; cs.value = v.style; cs.placeholder = "e.g. slow, proud, a little gravel"; cs.oninput = () => { v.style = cs.value; v.media = null; save(); }; parts.push(lab("Describe the delivery", cs)); }
+    const row2 = document.createElement("div"); row2.className = "grid2";
+    const st = document.createElement("input"); st.type = "text"; st.inputMode = "decimal"; st.value = fmtLrc(v.start); st.onchange = () => { v.start = parseTime(st.value); st.value = fmtLrc(v.start); save(); };
+    const vol = document.createElement("input"); vol.type = "range"; vol.min = "0"; vol.max = "1.5"; vol.step = "0.05"; vol.value = v.vol; vol.style.accentColor = "var(--brand)"; vol.oninput = () => { v.vol = parseFloat(vol.value); save(); };
+    row2.append(lab("Starts at (video time, m:ss)", st), lab("Volume", vol));
+    const act = document.createElement("div"); act.className = "row";
+    const mk = document.createElement("button"); mk.className = "pri"; mk.textContent = v.media ? "Remake voice" : "Make voice"; mk.onclick = () => makeVoice(v, mk, sum);
+    const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.onclick = () => { P.voices.splice(i, 1); renderVoices(); save(); };
+    const sum = document.createElement("span"); sum.className = "status"; sum.textContent = v.media ? `${v.media.seconds.toFixed(1)} s · ends at ${fmt(v.start + v.media.seconds)}` : "";
+    act.append(mk, del, sum); parts.push(row2, act);
+    if (v.media) { const a = document.createElement("audio"); a.controls = true; a.preload = "none"; a.src = v.media.url; parts.push(a); }
+    el.append(...parts.slice(1)); box.append(el);
+  });
+}
+function lab(text, ctl) { const l = document.createElement("label"); l.className = "f"; l.append(document.createTextNode(text), ctl); return l; }
+async function makeVoice(v, btn, sum) {
+  if (!v.text.trim()) { toast("Write the words first"); return; }
+  btn.disabled = true; sum.className = "status busy"; sum.textContent = "Making voice…";
+  try {
+    const style = v.stylePreset === "custom" ? v.style : (VO_STYLES.find((x) => x[0] === v.stylePreset) || [])[2];
+    const { data } = await api("/voice", { method: "POST", json: { text: v.text, voice: v.voice, style } });
+    v.media = { url: data.mediaUrl, r2Key: data.r2Key, seconds: data.seconds || 0 }; voBuffers.delete(data.mediaUrl);
+    save(); renderVoices(); toast(`Voice ready: ${data.voice}, ${(data.seconds || 0).toFixed(1)} s`);
+  } catch (e) { sum.className = "status err"; sum.textContent = e.message; btn.disabled = false; }
+}
+
+// ---------- Post caption ----------
+const TAGS = { tiktok: "#NewMusic #IndieArtist #fyp", facebook: "#NewMusic #IndependentArtist", instagram: "#NewMusic #IndieArtist #Reels", youtube: "#Shorts #NewMusic" };
+function buildCaption() {
+  const plat = $("capPlat").value, song = (P.title || "").split("—")[0].trim(), hook = (P.hook || "").trim();
+  const tag = (x) => "#" + String(x).replace(/[^\w]/g, "");
+  const tags = [tag(brand.artist), tag(brand.label.replace(/LLC/i, "")), TAGS[plat]].join(" ");
+  const lines = plat === "facebook"
+    ? [hook || song, "", `New music from ${brand.artist}, out now on ${brand.label}. Stream "${song}" everywhere.`, `Full song and more: ${brand.fanPage}`, "", tags]
+    : [hook ? `${hook}` : `"${song}"`, `New from ${brand.artist} on ${brand.label}. Full song: link in bio`, `${brand.fanPage}`, tags];
+  return lines.join("\n");
+}
+$("capBuild").onclick = () => { P.caption = buildCaption(); $("caption").value = P.caption; save(); };
+$("capPlat").onchange = (e) => { P.platform = e.target.value; P.caption = buildCaption(); $("caption").value = P.caption; save(); };
+$("caption").oninput = (e) => { P.caption = e.target.value; save(); };
+$("capCopy").onclick = async () => { try { await navigator.clipboard.writeText($("caption").value || buildCaption()); toast("Caption copied"); } catch { $("caption").select(); toast("Select the text and copy it"); } };
 
 let newArmed = 0;
 $("newBtn").onclick = () => {
@@ -287,15 +509,15 @@ $("presetBtn").onclick = async () => {
     const { data } = await api("/presets/who-am-i");
     const p = data.preset; stop();
     const keep = P.audio && /who/i.test(P.audio.name || "") ? P.audio : null;
-    P = {
+    P = Object.assign(blank(), {
       title: p.title, projectId: "who-am-i-master", aspect: P.aspect || "16:9", duration: p.durationSeconds, bpm: p.bpm,
-      character: p.character, audio: keep, cast: P.cast || [],
+      character: p.character, audio: keep, cast: P.cast || [], voices: P.voices || [], type: "music", slateSecs: 6, lyricMode: "subtitle", songLen: p.durationSeconds,
       lyrics: p.cues.map((c) => ({ t: c.t, d: c.d, line: c.line, sub: c.sub || "" })),
       shots: p.acts.map((a) => ({ id: uid(), title: a.title, start: a.start, end: a.end,
         prompt: `${a.look}. Cinematic music video still for MP "Who Am I", moody stage lighting, shallow depth of field.`,
         model: "gemini-3.1-flash-image", useCharacter: true, refs: (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: null, job: null })),
-    };
-    bindProject(); save(); toast("Who Am I project loaded — 5 acts, your timed lyrics, 90.1 BPM");
+    });
+    bindProject(); save(); toast("Who Am I project loaded — 5 acts, your timed lyrics, 90.1 BPM. Pick a video type to cut a short.");
   } catch (e) { toast(e.message); }
 };
 
@@ -306,7 +528,7 @@ $("pushBtn").onclick = async () => {
 };
 $("pullBtn").onclick = async () => {
   const id = $("pid").value.trim(); if (!id) { toast("Type the cloud project ID in Project → Cloud project ID, then tap Cloud load"); $("pid").focus(); return; }
-  try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = { ...blank(), ...data.payload }; bindProject(); save();
+  try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = Object.assign(blank(), data.payload); bindProject(); save();
     toast(`Loaded "${id}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); } catch (e) { toast(e.message); }
 };
 
@@ -376,7 +598,7 @@ function renderShots() {
   P.shots.sort((a, b) => a.start - b.start);
   P.shots.forEach((s, i) => {
     const el = document.createElement("div"); el.className = "shot"; el.dataset.id = s.id;
-    const th = document.createElement("div"); th.className = "thumb"; th.title = "Jump to this shot"; th.tabIndex = 0;
+    const th = document.createElement("div"); th.className = "thumb"; th.title = "Jump to this shot"; th.tabIndex = 0; th.style.aspectRatio = aspectCss();
     if (s.media) { const m = document.createElement(s.media.type === "video" ? "video" : "img"); m.src = s.media.url; if (m.tagName === "VIDEO") { m.muted = true; m.playsInline = true; m.preload = "metadata"; } m.alt = s.title; th.append(m);
       const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = s.media.type === "video" ? "AI clip" : "Keyframe"; th.append(tg); }
     else th.textContent = String(i + 1);
@@ -400,7 +622,13 @@ function renderShots() {
     MODELS.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); }); sel.value = s.model;
     sel.onchange = () => { s.model = sel.value; save(); };
     const ch = chk("Uses character", s.useCharacter, (v) => { s.useCharacter = v; save(); });
-    opts.append(sel, ch);
+    const sty = document.createElement("select"); sty.setAttribute("aria-label", "Image style for this shot"); sty.style.width = "auto";
+    sty.append(new Option("Style: project default", "")); STYLES.forEach(([v, l]) => sty.append(new Option(l, v))); sty.value = s.style || "";
+    sty.onchange = () => { s.style = sty.value; save(); };
+    const nch = document.createElement("select"); nch.setAttribute("aria-label", "How many image choices"); nch.style.width = "auto";
+    [[1, "1 image"], [2, "2 choices"], [3, "3 choices"], [4, "4 choices"]].forEach(([v, l]) => nch.append(new Option(l, v))); nch.value = String(s.choices || 1);
+    nch.onchange = () => { s.choices = parseInt(nch.value, 10); save(); };
+    opts.append(sel, sty, nch, ch);
     P.cast.forEach((c) => opts.append(chk("Face: " + c.name, s.refs.includes(c.r2Key), (v) => {
       if (v) { if (s.refs.length >= 3) { toast("Up to 3 face photos per shot"); renderShots(); return; } s.refs.push(c.r2Key); }
       else s.refs = s.refs.filter((k) => k !== c.r2Key); save(); })));
@@ -415,7 +643,17 @@ function renderShots() {
     if (s.job) stt.classList.add("busy");
     act.append(gen, up, stt);
 
-    body.append(head, pr, opts, act); el.append(th, body); box.append(el);
+    body.append(head, pr, opts, act);
+    if (s.options && s.options.length > 1) {
+      const lbl = document.createElement("span"); lbl.className = "muted"; lbl.textContent = "Tap the one you want:";
+      const grid = document.createElement("div"); grid.className = "opts";
+      s.options.forEach((o, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "opt" + (s.media && s.media.url === o.url ? " on" : "");
+        b.style.aspectRatio = aspectCss(); b.setAttribute("aria-label", `Choice ${k + 1}`);
+        const im = document.createElement("img"); im.src = o.url; im.alt = `Choice ${k + 1}`; b.append(im);
+        b.onclick = () => { s.media = { type: "image", url: o.url, r2Key: o.r2Key }; save(); renderShots(); toast(`${s.title}: choice ${k + 1} selected`); }; grid.append(b); });
+      body.append(lbl, grid);
+    }
+    el.append(th, body); box.append(el);
   });
   markActive(true);
 }
@@ -441,19 +679,23 @@ async function ownMedia(s, input) {
 function buildPrompt(s) {
   let p = (s.prompt || "").trim() || s.title;
   if (s.useCharacter && P.character) p += `. Main character: ${P.character}`;
+  const st = styleText(s.style || P.style); if (st) p += `. Style: ${st}`;
+  if (P.aspect === "9:16" || P.aspect === "4:5") p += ". Vertical composition; keep the subject in the upper-middle, clear of the bottom fifth";
   return p;
 }
 async function generate(s, btn) {
   if (btn) btn.disabled = true;
   const video = s.model.startsWith("gemini-omni");
-  setStatus(s, video ? "Sending to Omni…" : "Making keyframe…", "busy");
+  setStatus(s, video ? "Sending to Omni…" : (s.choices > 1 ? `Making ${s.choices} choices…` : "Making keyframe…"), "busy");
   try {
     const { status, data } = await api("/generate", { method: "POST", json: {
-      model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect, references: s.refs,
+      model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect, references: s.refs, variations: video ? 1 : (s.choices || 1),
       faceLock: s.useCharacter || s.refs.length ? true : undefined } });
     if (status === 202) { s.job = data.jobId; save(); setStatus(s, "Video in progress — this takes a minute or two…", "busy"); poll(s); }
-    else { s.media = { type: data.type === "video" ? "video" : "image", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null; save(); renderShots();
-      toast(`${s.title}: ${data.type === "video" ? "clip" : "keyframe"} ready` + (data.referencesUsed ? ` (${data.referencesUsed} face reference${data.referencesUsed > 1 ? "s" : ""})` : "")); }
+    else { s.media = { type: data.type === "video" ? "video" : "image", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null;
+      s.options = data.options && data.options.length > 1 ? data.options.map((o) => ({ url: o.mediaUrl, r2Key: o.r2Key })) : null; save(); renderShots();
+      if (s.options) toast(`${s.title}: ${s.options.length} choices ready — tap one`);
+      if (!s.options) toast(`${s.title}: ${data.type === "video" ? "clip" : "keyframe"} ready` + (data.referencesUsed ? ` (${data.referencesUsed} face reference${data.referencesUsed > 1 ? "s" : ""})` : "")); }
     if (video) health(true);
   } catch (e) { setStatus(s, e.message, "err"); }
   finally { if (btn) btn.disabled = false; }
@@ -499,10 +741,11 @@ function parseLyrics(text) {
   out.forEach((c, i) => { if (!c.d) c.d = Math.max(1.5, Math.min(10, ((out[i + 1] ? out[i + 1].t : c.t + 6) - c.t) - 0.2)); });
   return out;
 }
-$("lyrApply").onclick = () => { P.lyrics = parseLyrics($("lyrics").value); save(); $("lyrMsg").textContent = `${P.lyrics.length} lines ready`; };
+$("lyrApply").onclick = () => { P.lyrics = parseLyrics($("lyrics").value); save(); fillStartLines(); $("lyrMsg").textContent = `${P.lyrics.length} lines ready`; };
 
 // ---------- Player ----------
 const cv = $("cv"), ctx = cv.getContext("2d"), au = $("au");
+au.addEventListener("loadedmetadata", () => { if (isFinite(au.duration) && au.duration > 1) { P.songLen = Math.round(au.duration * 100) / 100; save(); renderTypes(); } });
 let t = 0, playing = false, lastNow = performance.now();
 const cache = new Map(); // url -> HTMLImageElement | HTMLVideoElement
 function mediaEl(m) {
@@ -511,7 +754,9 @@ function mediaEl(m) {
   else { el = new Image(); el.crossOrigin = "anonymous"; el.src = m.url; }
   cache.set(m.url, el); return el;
 }
-function setAspect() { const v = P.aspect === "9:16"; cv.width = v ? 1080 : 1920; cv.height = v ? 1920 : 1080; document.querySelectorAll(".thumb").forEach((x) => x.style.aspectRatio = v ? "9/16" : "16/9"); }
+function aspectCss() { return (P.aspect || "16:9").replace(":", "/"); }
+function setAspect() { const [w, h] = ASPECTS[P.aspect] || ASPECTS["16:9"]; cv.width = w; cv.height = h; document.querySelectorAll(".thumb,.opt").forEach((x) => x.style.aspectRatio = aspectCss()); }
+const songT = () => (P.audioStart || 0) + t; // lyrics are timed to the song; the video may start mid-song
 function retime() { $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); }
 function shotAt(time) { return P.shots.find((s) => time >= s.start && time < s.end) || null; }
 let activeId = null, activeVid = null;
@@ -544,42 +789,95 @@ function draw() {
   ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = "rgba(246,238,230,.6)"; ctx.font = `700 ${vert ? 26 : 20}px "Hanken Grotesk",sans-serif`;
   ctx.fillText(`${brand.artist} // ${brand.label.toUpperCase()}`, vert ? 48 : 56, vert ? 96 : 60); ctx.restore();
   // lyrics
-  const inSlate = $("slateOn").checked && t > P.duration - 6;
-  if ($("lyrOn").checked && !inSlate) { const c = P.lyrics.find((c) => t >= c.t && t <= c.t + c.d); if (c) {
-    const a = Math.max(0, Math.min(1, (t - c.t) / .35, (c.t + c.d - t) / .35)), main = vert ? 58 : 46, sub = vert ? 30 : 24, lh = main * 1.14;
+  const slate = $("slateOn").checked ? Math.max(0, P.slateSecs ?? 6) : 0;
+  const inSlate = slate > 0 && t > P.duration - slate;
+  // visualizer bars (music-reactive)
+  if (TYPES[P.type] && TYPES[P.type].bars && analyser) {
+    analyser.getByteFrequencyData(freq); const n = 48, bw = W / n, base = H * (vert ? .62 : .74);
+    ctx.save(); for (let i = 0; i < n; i++) { const v = freq[Math.min(freq.length - 1, Math.floor(Math.pow(i / n, 1.8) * freq.length * .75))] / 255, bh = Math.max(4, v * H * .26);
+      const g2 = ctx.createLinearGradient(0, base - bh, 0, base); g2.addColorStop(0, "rgba(232,138,96,.95)"); g2.addColorStop(1, "rgba(138,58,26,.5)");
+      ctx.fillStyle = g2; ctx.fillRect(i * bw + bw * .18, base - bh, bw * .64, bh); } ctx.restore();
+  }
+  // hook: big words in the first 3 seconds
+  if (P.hook && t < 3 && !inSlate) {
+    const a = Math.min(1, t / .25, (3 - t) / .4), size = vert ? 92 : 78;
+    ctx.save(); ctx.textAlign = "center"; ctx.font = `800 ${size}px "Hanken Grotesk",sans-serif`; ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 24;
+    const hl = wrapText(P.hook.toUpperCase(), W * .84), y0 = H * (vert ? .34 : .42) - (hl.length - 1) * size * .55;
+    ctx.globalAlpha = a; ctx.fillStyle = "#fff"; hl.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * size * 1.08)); ctx.restore();
+  }
+  const mode = P.lyricMode || "subtitle";
+  if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
+    const big = mode === "big", a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35)), main = big ? (vert ? 96 : 84) : (vert ? 58 : 46), sub = vert ? 30 : 24, lh = main * 1.14;
     ctx.save(); ctx.textAlign = "center"; ctx.font = `800 ${main}px "Hanken Grotesk",sans-serif`; const lines = wrapText(c.line, W * (vert ? .84 : .8));
-    const y0 = (vert ? H * .82 : H * .88) - (lines.length - 1) * lh - (c.sub ? sub * 1.6 : 0);
+    if (big) { ctx.fillStyle = `rgba(0,0,0,${.35 * a})`; ctx.fillRect(0, 0, W, H); }
+    const bottom = big ? H * .5 + (lines.length - 1) * lh / 2 : (vert ? H * (TYPES[P.type] && TYPES[P.type].plan === "short" ? .7 : .8) : H * .88);
+    const y0 = bottom - (lines.length - 1) * lh - (c.sub ? sub * 1.6 : 0);
     ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 18; ctx.fillStyle = `rgba(255,255,255,${a})`; lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
     if (c.sub) { ctx.fillStyle = `rgba(232,138,96,${a})`; ctx.font = `700 ${sub}px "Hanken Grotesk",sans-serif`; ctx.fillText(c.sub, W / 2, y0 + (lines.length - 1) * lh + sub * 1.6); }
     ctx.restore(); } }
-  // end-slate: last 6 seconds markets McLearn Media as the label
-  if ($("slateOn").checked && t > P.duration - 6) {
-    const a = Math.min(1, (t - (P.duration - 6)) / 1.2); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
+  // end-slate: markets McLearn Media as the label (length set per video type)
+  if (inSlate) {
+    const a = Math.min(1, (t - (P.duration - slate)) / Math.min(1.2, slate / 2)); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = a; ctx.textAlign = "center"; const cy = H / 2, big = vert ? 76 : 64;
     ctx.fillStyle = "#f6eee6"; ctx.font = `700 ${big}px Fraunces,Georgia,serif`; ctx.fillText(brand.label, W / 2, cy - big * .4);
     ctx.fillStyle = "#e88a60"; ctx.font = `700 ${vert ? 32 : 26}px "Hanken Grotesk",sans-serif`; ctx.fillText(`RECORD LABEL · ARTIST ${brand.artist}`, W / 2, cy + 20);
     ctx.fillStyle = "#d8c9bb"; ctx.font = `500 ${vert ? 30 : 24}px "Hanken Grotesk",sans-serif`;
     ctx.fillText(brand.fanPage.replace(/^https?:\/\//, ""), W / 2, cy + 80); ctx.fillText(`${brand.phone} · ${brand.email}`, W / 2, cy + 122);
     ctx.restore(); }
+  // TikTok / Reels safe zones: editing guide only, never recorded
+  if ($("safeOn").checked && !(rec && rec.state === "recording")) {
+    ctx.save(); ctx.fillStyle = "rgba(226,87,76,.22)"; ctx.strokeStyle = "rgba(226,87,76,.9)"; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+    const bot = H * (H > W ? .2 : .14), right = W * (H > W ? .15 : .08), top = H * .08;
+    ctx.fillRect(0, H - bot, W, bot); ctx.fillRect(W - right, top, right, H - bot - top); ctx.fillRect(0, 0, W, top);
+    ctx.strokeRect(0, top, W - right, H - bot - top);
+    ctx.setLineDash([]); ctx.fillStyle = "#fff"; ctx.font = `700 ${H > W ? 30 : 22}px "Hanken Grotesk",sans-serif`; ctx.textAlign = "center";
+    ctx.fillText("Caption & buttons cover this area", W / 2, H - bot / 2); ctx.restore();
+  }
 }
 function frame(now) {
   const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
   if (playing) {
-    if (au.src && !au.paused) t = au.currentTime; else t += dt;
+    if (au.src && !au.paused) t = au.currentTime - (P.audioStart || 0); else t += dt;
+    duckTick();
     if (t >= P.duration) { t = P.duration; stop(); if (rec && rec.state === "recording") rec.stop(); }
     $("scrub").value = t; $("tCur").textContent = fmt(t);
   }
   markActive(); draw(); requestAnimationFrame(frame);
 }
-let actx = null, recDest = null, srcNode = null;
+let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, analyser = null, freq = null;
 function audioGraph() {
-  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); if (actx.createMediaStreamDestination) recDest = actx.createMediaStreamDestination(); }
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC();
+    if (actx.createMediaStreamDestination) recDest = actx.createMediaStreamDestination();
+    musicGain = actx.createGain(); voBus = actx.createGain(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .75; freq = new Uint8Array(analyser.frequencyBinCount);
+    musicGain.connect(analyser); [musicGain, voBus].forEach((n) => { n.connect(actx.destination); if (recDest) n.connect(recDest); }); }
   if (actx.state === "suspended") actx.resume();
-  if (!srcNode && au.src) { try { srcNode = actx.createMediaElementSource(au); srcNode.connect(actx.destination); if (recDest) srcNode.connect(recDest); } catch {} }
+  if (!srcNode && au.src) { try { srcNode = actx.createMediaElementSource(au); srcNode.connect(musicGain); } catch {} }
 }
-function play() { audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause"; if (au.src) { au.currentTime = t; au.play().catch(() => toast("Tap Play again to start the sound")); } if (activeVid) activeVid.play().catch(() => {}); }
-function stop() { playing = false; $("playBtn").textContent = "▶ Play"; if (!au.paused) au.pause(); if (activeVid) activeVid.pause(); }
-function seek(x) { t = Math.min(Math.max(0, x), P.duration); if (au.src) { try { au.currentTime = t; } catch {} } $("scrub").value = t; $("tCur").textContent = fmt(t); markActive(true); }
+// Voice-overs: decoded once, scheduled on the audio clock so they stay in sync (and record with the video).
+const voBuffers = new Map(); let voSources = [];
+async function loadVoBuffers() {
+  for (const v of P.voices) { if (!v.media || voBuffers.has(v.media.url)) continue;
+    try { const ab = await (await fetch(v.media.url)).arrayBuffer(); voBuffers.set(v.media.url, await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))); } catch { voBuffers.set(v.media.url, null); } }
+}
+function scheduleVoices() {
+  stopVoices(); if (!actx) return;
+  P.voices.forEach((v) => { const buf = v.media && voBuffers.get(v.media.url); if (!buf || v.start + buf.duration <= t) return;
+    const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = buf; g.gain.value = v.vol ?? 1; src.connect(g); g.connect(voBus);
+    const delay = Math.max(0, v.start - t), offset = Math.max(0, t - v.start); src.start(actx.currentTime + delay, offset); voSources.push(src); });
+}
+function stopVoices() { voSources.forEach((s) => { try { s.stop(); } catch {} }); voSources = []; }
+function duckTick() {
+  if (!musicGain) return; const speaking = P.duck !== false && P.voices.some((v) => v.media && t >= v.start && t < v.start + (v.media.seconds || 0));
+  musicGain.gain.setTargetAtTime(speaking ? 0.28 : 1, actx.currentTime, 0.12);
+}
+async function play() {
+  audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause";
+  if (au.src) { try { au.currentTime = (P.audioStart || 0) + t; } catch {} au.play().catch(() => toast("Tap Play again to start the sound")); }
+  if (activeVid) activeVid.play().catch(() => {});
+  if (actx && P.voices.some((v) => v.media)) { await loadVoBuffers(); if (playing) scheduleVoices(); }
+}
+function stop() { playing = false; $("playBtn").textContent = "▶ Play"; if (!au.paused) au.pause(); if (activeVid) activeVid.pause(); stopVoices(); }
+function seek(x) { t = Math.min(Math.max(0, x), P.duration); if (au.src) { try { au.currentTime = (P.audioStart || 0) + t; } catch {} } $("scrub").value = t; $("tCur").textContent = fmt(t); markActive(true); if (playing) scheduleVoices(); }
 $("playBtn").onclick = () => playing ? stop() : play();
 $("scrub").oninput = (e) => seek(parseFloat(e.target.value));
 document.addEventListener("keydown", (e) => { if (e.code === "Space" && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });

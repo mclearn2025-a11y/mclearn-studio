@@ -70,12 +70,17 @@ export default {
         // Real face lock: cast photos uploaded to R2 are sent to the model as reference images.
         const refs = await loadReferences(env, body.references);
 
-        if (IMAGE_MODELS.includes(model)) return generateImage(env, url, model, finalPrompt, aspectRatio, faceLock, refs, cors);
+        if (IMAGE_MODELS.includes(model)) return generateImage(env, url, model, finalPrompt, aspectRatio, faceLock, refs, cors, body.variations);
         if (VIDEO_MODELS.includes(model)) {
-          const videoAspect = aspectRatio === "9:16" ? "9:16" : "16:9"; // Omni supports these two
+          const videoAspect = ["9:16", "4:5", "3:4", "1:1"].includes(aspectRatio) ? "9:16" : "16:9"; // Omni makes 16:9 or 9:16; square/portrait crop from 9:16
           return generateVideo(env, url, model, finalPrompt, videoAspect, body.resolution, faceLock, refs, cors);
         }
         return json({ error: `Unsupported model: ${model}`, supported: [...IMAGE_MODELS, ...VIDEO_MODELS] }, 400, cors);
+      }
+
+      // AI voice-over (Gemini TTS) -> WAV saved to storage.
+      if (url.pathname === "/voice" && request.method === "POST") {
+        return voiceOver(env, url, await request.json(), cors);
       }
 
       // Upload cast photos, audio stems or clips straight to R2 (raw file body).
@@ -128,7 +133,22 @@ export default {
 
 // ---------- Generation ----------
 
-async function generateImage(env, url, model, prompt, aspectRatio, faceLock, refs, cors) {
+// One or more image choices (variations 1–4). Each choice is a separate Gemini image request.
+async function generateImage(env, url, model, prompt, aspectRatio, faceLock, refs, cors, variations = 1) {
+  requireStorage(env);
+  const n = Math.min(4, Math.max(1, parseInt(variations, 10) || 1));
+  const results = await Promise.allSettled(Array.from({ length: n }, (_, i) =>
+    oneImage(env, url, model, n > 1 ? `${prompt} (Take ${i + 1} of ${n}: vary the composition, angle and framing.)` : prompt, aspectRatio, refs)));
+  const options = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  if (!options.length) {
+    const why = results[0].reason;
+    return json({ error: why?.message || "No image returned from Gemini", details: why?.details }, 502, cors);
+  }
+  const failed = results.length - options.length;
+  return json({ ok: true, type: "image", model, faceLock, referencesUsed: refs.length, ...options[0], options, failed }, 200, cors);
+}
+
+async function oneImage(env, url, model, prompt, aspectRatio, refs) {
   const parts = [...refs.map((r) => ({ inlineData: { mimeType: r.mime, data: r.b64 } })), { text: prompt }];
   const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
     method: "POST",
@@ -139,15 +159,13 @@ async function generateImage(env, url, model, prompt, aspectRatio, faceLock, ref
     }),
   });
   const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) return json({ error: "Gemini image request failed", details: data.error || data }, 502, cors);
-
+  if (!resp.ok) throw Object.assign(new Error("Gemini image request failed"), { details: data.error || data });
   const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-  if (!part) return json({ error: "No image returned from Gemini", details: data }, 502, cors);
-
+  if (!part) throw Object.assign(new Error("No image returned from Gemini"), { details: data });
   const mime = part.inlineData.mimeType || "image/png";
   const key = `keyframes/${Date.now()}-${crypto.randomUUID()}.${mime.includes("jpeg") ? "jpg" : "png"}`;
   await putMedia(env, key, b64ToBytes(part.inlineData.data), mime);
-  return json({ ok: true, type: "image", model, faceLock, referencesUsed: refs.length, r2Key: key, mediaUrl: `${url.origin}/media/${key}` }, 200, cors);
+  return { r2Key: key, mediaUrl: `${url.origin}/media/${key}` };
 }
 
 async function generateVideo(env, url, model, prompt, aspectRatio, resolution, faceLock, refs, cors) {
@@ -344,12 +362,12 @@ function requireStorage(env) {
   if (!storageKind(env)) throw new Error("Media storage is not connected yet");
 }
 
-const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips" };
+const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips", voice: "voice" };
 
 async function upload(env, url, request, cors) {
   requireStorage(env);
   const kind = UPLOAD_KINDS[url.searchParams.get("kind") || "cast"];
-  if (!kind) return json({ error: "kind must be cast, audio, keyframe or clip" }, 400, cors);
+  if (!kind) return json({ error: "kind must be cast, audio, keyframe, clip or voice" }, 400, cors);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim();
   if (!/^(image\/(png|jpeg|webp|heic)|audio\/(mpeg|mp3|wav|x-wav|mp4|x-m4a|aac)|video\/(mp4|webm))$/.test(type)) {
     return json({ error: `File type not allowed: ${type || "unknown"}` }, 415, cors);
@@ -378,6 +396,67 @@ async function loadReferences(env, keys) {
     out.push({ mime: m.type, b64: bytesToB64(m.bytes) });
   }
   return out;
+}
+
+// ---------- Voice-over ----------
+const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"];
+const VOICES = ["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"];
+
+async function voiceOver(env, url, body, cors) {
+  requireStorage(env);
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const text = String(body.text || "").trim();
+  if (!text) return json({ error: "Voice-over text is required" }, 400, cors);
+  if (text.length > 2000) return json({ error: "Voice-over text is over 2,000 characters — split it into parts" }, 400, cors);
+  const voice = VOICES.includes(body.voice) ? body.voice : "Charon";
+  const model = TTS_MODELS.includes(body.model) ? body.model : "gemini-3.8-flash-tts";
+  const style = String(body.style || "").trim().slice(0, 300);
+  const part = { text };
+  if (style) part.speech_metadata = { style };
+
+  const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [part] }],
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice } } },
+    }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) return json({ error: "Gemini voice request failed", details: data.error || data }, 502, cors);
+  const audio = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+  if (!audio) return json({ error: "No audio returned from Gemini", details: data }, 502, cors);
+
+  let bytes = b64ToBytes(audio.data);
+  // Unary replies are WAV; if raw 16-bit PCM comes back instead, wrap it so every player can use it.
+  if (!(bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46)) bytes = pcmToWav(bytes, 24000);
+  const seconds = wavSeconds(bytes);
+  const key = `voice/${Date.now()}-${crypto.randomUUID()}.wav`;
+  await putMedia(env, key, bytes, "audio/wav");
+  return json({ ok: true, type: "voice", voice, model, seconds, r2Key: key, mediaUrl: `${url.origin}/media/${key}` }, 200, cors);
+}
+
+function pcmToWav(pcm, rate) {
+  const out = new Uint8Array(44 + pcm.length), v = new DataView(out.buffer);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
+  w(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, pcm.length, true);
+  out.set(pcm, 44); return out;
+}
+
+function wavSeconds(b) {
+  try {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let rate = 24000, bytesPerSec = 48000, off = 12;
+    while (off + 8 <= b.length) {
+      const id = String.fromCharCode(b[off], b[off + 1], b[off + 2], b[off + 3]), size = v.getUint32(off + 4, true);
+      if (id === "fmt ") { rate = v.getUint32(off + 12, true); bytesPerSec = v.getUint32(off + 16, true) || rate * 2; }
+      if (id === "data") return Math.round(((size && size !== 0xffffffff ? Math.min(size, b.length - off - 8) : b.length - off - 8) / bytesPerSec) * 100) / 100;
+      off += 8 + size + (size % 2);
+    }
+  } catch {}
+  return Math.round(((b.length - 44) / 48000) * 100) / 100;
 }
 
 function brand(env) {
