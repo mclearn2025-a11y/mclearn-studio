@@ -14,7 +14,7 @@
 :root{
   color-scheme:dark;
   --bg:#0d0b0a; --panel:#171311; --panel2:#201a17; --line:#33291f; --ink:#f6eee6; --muted:#b4a598;
-  --brand:#c45d34; --brand-deep:#8a3a1a; --soft:#f3e2d2; --ok:#5cb87a; --warn:#e3a33c; --bad:#e2574c;
+  --brand:#c45d34; --brand-btn:#b8552e; --brand-deep:#8a3a1a; --soft:#f3e2d2; --ok:#5cb87a; --warn:#e3a33c; --bad:#e2574c;
   --r1:8px; --r2:12px; --r3:16px;
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -29,7 +29,7 @@ button,.btn{min-height:44px;padding:8px 14px;border-radius:var(--r1);border:1px 
 button:hover,.btn:hover{border-color:var(--brand)}
 button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
-.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.pri{background:var(--brand-btn);border-color:var(--brand-btn);color:#fff}
 .pri:hover{background:var(--brand-deep)}
 .ghost{background:transparent}
 .danger{border-color:#5a2a25;color:#f1a39b}
@@ -41,7 +41,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .chk{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted);min-height:32px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--brand)}
 
-header{position:sticky;top:0;z-index:20;background:rgba(13,11,10,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header{position:relative;z-index:20;background:rgba(13,11,10,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(3vw,14px);padding-top:max(10px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .logo{display:flex;flex-direction:column;line-height:1.15}
 .logo h1{font-size:1.1rem}
 .logo span{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
@@ -85,8 +85,8 @@ canvas#cv{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .face{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:#000;display:flex;flex-direction:column}
 .face img{width:100%;aspect-ratio:1;object-fit:cover}
 .face div{padding:6px;display:flex;flex-direction:column;gap:4px}
-.face input{min-height:32px;padding:4px 6px;font-size:.78rem}
-.face button{min-height:32px;padding:2px 6px;font-size:.72rem}
+.face input{min-height:40px;padding:4px 6px;font-size:.78rem}
+.face button{min-height:40px;padding:2px 6px;font-size:.75rem}
 
 dialog{margin:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--r3);padding:18px;width:min(460px,92vw)}
 dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -102,7 +102,53 @@ dialog form{display:flex;flex-direction:column;gap:12px}
 .opt.on{border-color:var(--brand)}.opt img{width:100%;height:100%;object-fit:cover;display:block}
 .vo{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:8px}
 .vo audio{width:100%;height:36px}
-@media(max-width:600px){header{position:static}}
+/* step bar */
+.steps{position:sticky;top:0;z-index:30;background:rgba(13,11,10,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px max(3vw,12px);scroll-snap-type:x proximity;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{flex:none;min-height:44px;border-radius:99px;padding:6px 14px;background:transparent;scroll-snap-align:start;white-space:nowrap}
+.steps button .k{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--panel2);font-size:.72rem;margin-right:2px}
+.steps button[aria-selected=true]{background:var(--brand-btn);border-color:var(--brand-btn);color:#fff}
+.steps button[aria-selected=true] .k{background:rgba(255,255,255,.25)}
+.steps button.done .k{background:var(--ok);color:#06240f}
+.panel{display:flex;flex-direction:column;gap:16px}
+.stagecol{position:sticky;top:64px;align-self:start}
+@media(max-width:960px){.stagecol{position:static}canvas#cv{max-height:46vh}body[data-step=home] .stagecol,body[data-step=song] .stagecol,body[data-step=help] .stagecol{display:none}}
+/* dashboard */
+.check{list-style:none;display:flex;flex-direction:column;gap:8px}
+.check li button{width:100%;justify-content:flex-start;text-align:left;gap:10px;min-height:52px}
+.check .dot{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:800;background:var(--panel);border:1px solid var(--line)}
+.check li.done .dot{background:var(--ok);color:#06240f;border-color:var(--ok)}
+.check small{display:block;color:var(--muted);font-weight:500;font-size:.75rem}
+.sys{display:flex;flex-direction:column;gap:6px}
+.sysrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:start;font-size:.84rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.sysrow:last-child{border-bottom:0}
+.sysrow .ic{width:18px;height:18px;border-radius:50%;margin-top:2px}
+.sysrow.ok .ic{background:var(--ok)}.sysrow.warn .ic{background:var(--warn)}.sysrow.bad .ic{background:var(--bad)}.sysrow.wait .ic{background:var(--line)}
+.sysrow small{display:block;color:var(--muted);font-size:.76rem}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prob{border-left:3px solid var(--bad);background:var(--panel2);padding:8px 10px;border-radius:0 var(--r1) var(--r1) 0;font-size:.82rem}
+.prob small{display:block;color:var(--muted)}
+.projrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.projrow:last-child{border-bottom:0}
+.projrow div{flex:1;min-width:140px}.projrow small{display:block;color:var(--muted);font-size:.75rem}
+/* song drop zone */
+.drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;border:2px dashed var(--brand);border-radius:var(--r2);background:#1c1410;cursor:pointer;text-align:center;padding:16px}
+.drop b{font-size:1.05rem}.drop span{font-size:.8rem;color:var(--muted)}
+.drop.over{background:#2a1a12}
+.tapbig{width:100%;min-height:120px;font-size:1.1rem;flex-direction:column;background:var(--brand-btn);border-color:var(--brand-btn);color:#fff}
+.tapbig span{font-family:Fraunces,Georgia,serif;font-size:1.2rem}
+/* timeline */
+.tl{position:relative;height:70px;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;cursor:pointer;touch-action:none}
+.tlr{position:absolute;left:0;right:0;height:18px}
+.tlb{position:absolute;top:0;bottom:0;border-radius:3px;font-size:10px;line-height:18px;overflow:hidden;white-space:nowrap;padding:0 4px;color:#fff;border:1px solid rgba(0,0,0,.5)}
+.tlb.sc{background:#5a3322}.tlb.sc.has{background:#8a3a1a}.tlb.vo{background:#2d5a3c}
+.tlm{position:absolute;top:2px;bottom:2px;width:2px;background:var(--soft);opacity:.7}
+.tlp{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
+.tlkey{display:flex;gap:12px;font-size:.72rem;color:var(--muted)}
+.tlkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.help h3{font-family:Fraunces,Georgia,serif;font-size:1rem;margin-top:6px}
+.help p,.help li{font-size:.88rem;line-height:1.55}.help ol,.help ul{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.saved{font-size:.72rem;color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -113,16 +159,26 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
   <div class="bar">
     <span class="pill" id="connPill">Not connected</span>
     <span class="pill" id="vidPill" hidden></span>
-    <button id="keysBtn">Connection</button>
-    <button id="pushBtn">Cloud save</button>
-    <button id="pullBtn">Cloud load</button>
+    <button id="keysBtn">Settings</button>
+    <button id="pushBtn">Save to cloud</button>
+    <button id="pullBtn">Open saved</button>
+    <span class="saved" id="savedMsg"></span>
   </div>
 </header>
 
+<nav class="steps" role="tablist" aria-label="Steps">
+  <button role="tab" id="tab-home" data-step="home" aria-controls="panel-home" aria-selected="false"><span class="k">⌂</span> Home</button>
+  <button role="tab" id="tab-song" data-step="song" aria-controls="panel-song" aria-selected="false"><span class="k">1</span> Song</button>
+  <button role="tab" id="tab-look" data-step="look" aria-controls="panel-look" aria-selected="false"><span class="k">2</span> Type &amp; look</button>
+  <button role="tab" id="tab-scenes" data-step="scenes" aria-controls="panel-scenes" aria-selected="false"><span class="k">3</span> Scenes</button>
+  <button role="tab" id="tab-voice" data-step="voice" aria-controls="panel-voice" aria-selected="false"><span class="k">4</span> Voice &amp; words</button>
+  <button role="tab" id="tab-finish" data-step="finish" aria-controls="panel-finish" aria-selected="false"><span class="k">5</span> Finish &amp; post</button>
+  <button role="tab" id="tab-help" data-step="help" aria-controls="panel-help" aria-selected="false"><span class="k">?</span> How to use</button>
+</nav>
 <main>
-  <div class="col">
+  <div class="col stagecol">
     <section class="card" aria-labelledby="h-stage">
-      <h2 id="h-stage"><span class="n">01</span> Render stage</h2>
+      <h2 id="h-stage">Preview</h2>
       <div class="stage"><canvas id="cv" width="1920" height="1080" aria-label="Video preview"></canvas></div>
       <div class="transport">
         <button id="playBtn" class="pri">▶ Play</button>
@@ -130,6 +186,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <input type="range" id="scrub" min="0" max="199" step="0.05" value="0" aria-label="Timeline">
         <span class="tc" id="tDur">3:19</span>
       </div>
+      <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Timeline: tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tlr" id="tlScenes" style="top:4px"></div><div class="tlr" id="tlLyrics" style="top:26px"></div><div class="tlr" id="tlVoices" style="top:48px"></div><div class="tlp" id="tlPlay"></div></div>
+      <div class="tlkey"><span><i style="background:#8a3a1a"></i>Scenes</span><span><i style="background:var(--soft)"></i>Lyrics</span><span><i style="background:#2d5a3c"></i>Voices</span></div>
       <div class="row">
         <button id="recBtn" class="rec">● Record video</button>
         <a id="saveLink" class="btn" hidden>⬇ Save video</a>
@@ -139,19 +197,56 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <span class="muted" id="recMsg"></span>
       </div>
     </section>
-
-    <section class="card" aria-labelledby="h-shots">
-      <div class="row" style="justify-content:space-between">
-        <h2 id="h-shots"><span class="n">02</span> Shots</h2>
-        <div class="row"><button id="addShot">+ Shot</button><button id="genAll">Make all missing keyframes</button></div>
-      </div>
-      <div class="shots" id="shots"></div>
-    </section>
   </div>
 
   <div class="col">
+    <div class="panel" role="tabpanel" id="panel-home" aria-labelledby="tab-home" data-panel="home" hidden>
+    <section class="card" aria-labelledby="h-home">
+      <h2 id="h-home">Welcome to your studio</h2>
+      <p class="muted">Make a music video, TikTok, Reel or short film in 5 steps. Your work saves on this device by itself. Tap <b>Save to cloud</b> to open it on your iPhone, iPad or Chromebook.</p>
+      <ol class="check" id="checklist"></ol>
+      <div class="row"><button class="pri" id="dashNew">Start a new video</button><button id="dashWho">Open "Who Am I"</button><button id="dashHelp" class="ghost">How to use</button></div>
+    </section>
+    <section class="card" aria-labelledby="h-projs">
+      <div class="row" style="justify-content:space-between"><h2 id="h-projs">My projects</h2><button id="projRefresh" class="ghost">Refresh</button></div>
+      <div id="projList"><p class="muted">Projects you save to the cloud show here.</p></div>
+    </section>
+    <section class="card" aria-labelledby="h-sys">
+      <div class="row" style="justify-content:space-between"><h2 id="h-sys">System check</h2><button id="sysRun">Check again</button></div>
+      <div class="sys" id="sysList"></div>
+    </section>
+    <section class="card" aria-labelledby="h-probs">
+      <div class="row" style="justify-content:space-between"><h2 id="h-probs">Problems log</h2><div class="row"><button id="probCopy">Copy report</button><button id="probClear" class="ghost">Clear</button></div></div>
+      <div class="plist" id="probList"><p class="muted">No problems so far.</p></div>
+    </section>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-song" aria-labelledby="tab-song" data-panel="song" hidden>
+    <section class="card" aria-labelledby="h-audio">
+      <h2 id="h-audio"><span class="n">1</span> Your song</h2>
+      <label class="drop" id="dropZone"><input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"><b>♫ Add your song</b><span>Tap to choose an MP3, M4A or WAV, or drag it here</span></label>
+      <div class="row"><span class="muted" id="audioMsg">No song yet. Videos can still be made without one.</span></div>
+      <div class="row" id="songBtns" hidden><button id="songPlay">▶ Play from the start</button><button id="songNext" class="pri">Next: time your lyrics →</button></div>
+      <p class="note">Songs are saved to your McLearn storage so the project opens with sound on every device. On iPhone, songs bought or streamed in Apple Music can't be added; save your MP3 to the Files app first. MP3 or M4A works best (backup storage allows files up to 25 MB).</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-tap">
+      <h2 id="h-tap"><span class="n">1</span> Time your lyrics (the easy way)</h2>
+      <p class="muted">Paste your lyrics, one line per row. Press <b>Start timing</b>; the song plays. Tap the big button the moment each line begins. No codes or numbers to type.</p>
+      <label class="f">Your lyrics<textarea id="tapText" placeholder="Paste lyrics here, one line per row"></textarea></label>
+      <div class="row"><button id="tapStart" class="pri">Start timing</button><button id="tapUndo" disabled>Undo last tap</button><button id="tapStop" disabled>Finish</button></div>
+      <button id="tapBtn" class="tapbig" hidden><small>Tap when this line starts</small><span id="tapNow"></span></button>
+      <p class="muted" id="tapNext"></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-lyr">
+      <h2 id="h-lyr"><span class="n">1</span> Lyrics with times (advanced)</h2>
+      <label class="f">Filled in for you by tap timing. To edit by hand: <code>[m:ss.xx] LINE | small line | seconds</code><textarea id="lyrics" style="min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem"></textarea></label>
+      <div class="row"><button id="lyrApply">Apply lyrics</button><span class="muted" id="lyrMsg"></span></div>
+    </section>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-look" aria-labelledby="tab-look" data-panel="look" hidden>
     <section class="card" aria-labelledby="h-type">
-      <h2 id="h-type"><span class="n">03</span> What are you making?</h2>
+      <h2 id="h-type"><span class="n">2</span> What are you making?</h2>
       <div class="types" id="types"></div>
       <div class="grid2">
         <label class="f">Length<select id="lenSel"></select></label>
@@ -161,7 +256,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     </section>
 
     <section class="card" aria-labelledby="h-short">
-      <h2 id="h-short"><span class="n">04</span> Short-form settings</h2>
+      <h2 id="h-short"><span class="n">2</span> Short-form settings</h2>
       <label class="f">Hook text (big words in the first 3 seconds; leave empty for none)<input type="text" id="hook" maxlength="80" placeholder="e.g. Who am I when the crowd goes home?"></label>
       <div class="grid2">
         <label class="f">Song starts at (m:ss)<input type="text" id="audioStart" inputmode="decimal" placeholder="0:00"></label>
@@ -175,58 +270,68 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     </section>
 
     <section class="card" aria-labelledby="h-proj">
-      <h2 id="h-proj"><span class="n">05</span> Project</h2>
+      <h2 id="h-proj"><span class="n">2</span> Project details</h2>
       <div class="row"><button id="presetBtn" class="pri">Load "Who Am I (Remastered)"</button><button id="newBtn" class="ghost">New blank project</button></div>
       <label class="f">Project title<input type="text" id="title"></label>
       <div class="grid2">
-        <label class="f">Cloud project ID (type one here, then Cloud load)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
+        <label class="f">Save name (letters, numbers, dashes)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
         <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option><option value="4:5">4:5 Facebook &amp; Instagram feed</option><option value="1:1">1:1 Square post</option></select></label>
       </div>
       <div class="grid2">
         <label class="f">Length (seconds)<input type="number" id="dur" min="5" step="0.01"></label>
-        <label class="f">Tempo (BPM)<input type="number" id="bpm" min="40" max="220" step="0.1"></label>
+        <label class="f">Beats per minute (tempo)<input type="number" id="bpm" min="40" max="220" step="0.1"></label>
       </div>
       <label class="f">Main character (added to prompts for shots marked "uses character")<textarea id="character"></textarea></label>
     </section>
-
-    <section class="card" aria-labelledby="h-audio">
-      <h2 id="h-audio"><span class="n">06</span> Master audio</h2>
-      <div class="row">
-        <label class="btn">♫ Choose song<input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"></label>
-        <span class="muted" id="audioMsg">No song loaded — the preview runs silent.</span>
-      </div>
-      <p class="note">Songs are saved to your McLearn storage so the project opens with audio on every device. MP3 or M4A recommended (WAV over 50 MB won't upload).</p>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-scenes" aria-labelledby="tab-scenes" data-panel="scenes" hidden>
+    <section class="card" aria-labelledby="h-cast">
+      <h2 id="h-cast"><span class="n">3</span> Cast &amp; face lock</h2>
+      <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
+      <div class="cast" id="cast"></div>
+      <p class="note">Tick a photo on a shot and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
     </section>
 
+    <section class="card" aria-labelledby="h-shots">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="h-shots"><span class="n">3</span> Scenes</h2>
+        <div class="row"><button id="addShot">+ Shot</button><button id="genAll">Make all missing keyframes</button></div>
+      </div>
+      <div class="shots" id="shots"></div>
+    </section>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-voice" aria-labelledby="tab-voice" data-panel="voice" hidden>
     <section class="card" aria-labelledby="h-vo">
       <div class="row" style="justify-content:space-between">
-        <h2 id="h-vo"><span class="n">07</span> Voice-overs</h2>
+        <h2 id="h-vo"><span class="n">4</span> Voice-overs</h2>
         <button id="addVo">+ Voice-over</button>
       </div>
       <label class="chk"><input type="checkbox" id="duckOn" checked> Lower the music while a voice is speaking</label>
       <div id="vos" style="display:flex;flex-direction:column;gap:10px"></div>
       <p class="note">Voices are made by Google's Gemini text-to-speech (30 voices). Write exactly what should be said; the style box sets the delivery. They're AI voices, not real people.</p>
     </section>
-
-    <section class="card" aria-labelledby="h-cast">
-      <h2 id="h-cast"><span class="n">08</span> Cast &amp; face lock</h2>
-      <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
-      <div class="cast" id="cast"></div>
-      <p class="note">Tick a photo on a shot and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
-    </section>
-
-    <section class="card" aria-labelledby="h-lyr">
-      <h2 id="h-lyr"><span class="n">09</span> On-screen lyrics</h2>
-      <label class="f">One line each: <code>[m:ss.xx] LINE | subline | seconds on screen</code><textarea id="lyrics" style="min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem"></textarea></label>
-      <div class="row"><button id="lyrApply">Apply lyrics</button><span class="muted" id="lyrMsg"></span></div>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-finish" aria-labelledby="tab-finish" data-panel="finish" hidden>
+    <section class="card" aria-labelledby="h-fin">
+      <h2 id="h-fin"><span class="n">5</span> Record your video</h2>
+      <ol class="check" id="finCheck"></ol>
+      <div class="row"><button id="finRec" class="pri">● Record video</button><button id="finPlay">▶ Watch it first</button></div>
+      <p class="note">Recording plays your whole video in real time, so a 30-second TikTok takes 30 seconds. Keep this screen open and awake until it finishes, then tap <b>Save video</b> under the preview. iPhone and iPad save MP4; Chromebook saves MP4 or WebM.</p>
     </section>
 
     <section class="card" aria-labelledby="h-cap">
-      <h2 id="h-cap"><span class="n">10</span> Post caption</h2>
+      <h2 id="h-cap"><span class="n">5</span> Post caption</h2>
       <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
       <textarea id="caption" style="min-height:140px" aria-label="Post caption"></textarea>
       <p class="note">TikTok and Facebook ask creators to label realistic AI-made visuals. Switch on the platform's AI-generated label when you post.</p>
     </section>
+    </div>
+    <div class="panel" role="tabpanel" id="panel-help" aria-labelledby="tab-help" data-panel="help" hidden>
+    <section class="card help" aria-labelledby="h-help">
+      <div class="row" style="justify-content:space-between"><h2 id="h-help">How to use</h2><a class="btn ghost" href="help.html" target="_blank" rel="noopener">Open as a page</a></div>
+      <div id="helpBody"><p class="muted">Loading the guide…</p></div>
+    </section>
+    </div>
   </div>
 </main>
 <footer id="foot">McLearn Media LLC · Writer &amp; Executive Producer Michael Shun McLaurin · Artist MP</footer>
@@ -259,6 +364,44 @@ const fmt = (s) => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = 
 const fmtLrc = (s) => { const m = Math.floor(s / 60), r = (s - m * 60).toFixed(2).padStart(5, "0"); return `${m}:${r}`; };
 let toastTimer;
 const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); };
+// ---------- Plain-language errors + Problems log ----------
+const EXPLAIN = [
+  [/daily video limit/i, "You've used today's AI video limit.", "It resets at midnight Central. You can raise DAILY_VIDEO_LIMIT in wrangler.toml."],
+  [/token was rejected|unauthorized/i, "Your studio password (access token) didn't match.", "Tap Settings and paste the STUDIO_ACCESS_TOKEN you set in Cloudflare."],
+  [/access token first/i, "You're not connected to your studio yet.", "Tap Settings and paste your access token."],
+  [/API key not valid|API_KEY_INVALID|PERMISSION_DENIED|GEMINI_API_KEY secret is not set/i, "The Google AI key isn't working.", "Make a key at aistudio.google.com, put it in Cloudflare → Settings → Variables and Secrets as GEMINI_API_KEY, then redeploy."],
+  [/RESOURCE_EXHAUSTED|quota|rate.?limit|\(429\)/i, "Google's AI usage limit was reached.", "Wait a few minutes, or check your plan and billing at aistudio.google.com."],
+  [/SAFETY|blocked|PROHIBITED|IMAGE_SAFETY|RECITATION/i, "Google declined this request.", "Reword the prompt: no real celebrity names, brand logos or graphic detail."],
+  [/storage is not connected/i, "Media storage isn't connected.", "In Cloudflare, check the MEDIA_KV binding, or turn on R2."],
+  [/over (25|50) MB/i, "That file is too big.", "Use an MP3 instead of a WAV, or a shorter clip. Backup storage takes files up to 25 MB, R2 up to 50 MB."],
+  [/File type not allowed/i, "That file type isn't supported.", "Use MP3, M4A or WAV for songs, JPG or PNG for photos, MP4 for clips."],
+  [/Reference photo not found/i, "A face photo is missing from storage.", "Remove it from your cast and add it again."],
+  [/Reference photo too large/i, "A face photo is too large.", "Add a smaller photo (the app shrinks new photos automatically)."],
+  [/No image returned|No audio returned/i, "Google sent back nothing this time.", "Try again, or make the prompt simpler."],
+  [/Project not found/i, "No saved project has that name.", "Check the spelling under Home → My projects."],
+  [/Failed to fetch|NetworkError|Load failed|network connection/i, "Couldn't reach the studio server.", "Check your internet. If the app isn't live on Cloudflare yet, see How to use → Going live."],
+  [/Request failed \(5\d\d\)|Server error|failed \(50/i, "The studio server hit a snag.", "Try again in a minute. If it keeps happening, copy the report from Home → Problems log and send it to Claude."],
+];
+function explain(raw) {
+  raw = String(raw || "Unknown problem");
+  const m = EXPLAIN.find(([re]) => re.test(raw));
+  return m ? { plain: m[1], fix: m[2] } : { plain: raw.length > 140 ? raw.slice(0, 140) + "…" : raw, fix: "Try again. If it repeats, copy the report from Home → Problems log and send it to Claude." };
+}
+let problems = []; try { problems = JSON.parse(localStorage.getItem("mclearn.studio.problems") || "[]"); } catch {}
+function logProblem(where, raw, f) {
+  problems.unshift({ at: new Date().toLocaleString(), where, plain: f.plain, fix: f.fix, raw: String(raw).slice(0, 600) });
+  problems = problems.slice(0, 25); try { localStorage.setItem("mclearn.studio.problems", JSON.stringify(problems)); } catch {}
+  renderProblems();
+}
+function renderProblems() {
+  const box = document.getElementById("probList"); if (!box) return; box.replaceChildren();
+  if (!problems.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No problems so far."; box.append(p); return; }
+  problems.forEach((x) => { const d = document.createElement("div"); d.className = "prob"; const b = document.createElement("b"); b.textContent = x.plain;
+    const fx = document.createElement("small"); fx.textContent = "Fix: " + x.fix; const at = document.createElement("small"); at.textContent = `${x.at} · ${x.where}`; d.append(b, fx, at); box.append(d); });
+}
+window.addEventListener("error", (e) => { if (e.message) logProblem("app", e.message, explain(e.message)); });
+window.addEventListener("unhandledrejection", (e) => { const m = e.reason && (e.reason.message || String(e.reason)); if (m) logProblem("app", m, explain(m)); });
+
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).slice(0, 8);
 const parseTime = (v) => { v = String(v || "").trim(); if (!v) return 0; const m = v.match(/^(\d+):(\d+(?:\.\d+)?)$/); return Math.max(0, m ? parseInt(m[1], 10) * 60 + parseFloat(m[2]) : parseFloat(v) || 0); };
 
@@ -312,7 +455,14 @@ paintBrand();
 // ---------- API ----------
 let token = store.get(LS.tok) || "";
 async function api(path, opts = {}) {
-  if (!token) { openKeys(); throw new Error("Add your studio access token first"); }
+  try { return await apiRaw(path, opts); }
+  catch (e) {
+    const f = explain(e.message); if (!opts.quiet) logProblem(path.split("?")[0], e.message, f);
+    const err = new Error(`${f.plain} ${f.fix}`); err.raw = e.message; throw err;
+  }
+}
+async function apiRaw(path, opts = {}) {
+  if (!token) { if (!opts.quiet) openKeys(); throw new Error("Add your studio access token first"); }
   const headers = { Authorization: "Bearer " + token, ...(opts.headers || {}) };
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
   const r = await fetch(API + path, { method: opts.method || "GET", headers, body: opts.body });
@@ -324,13 +474,13 @@ async function api(path, opts = {}) {
 function setConn(kind, text) { const p = $("connPill"); p.className = "pill " + kind; p.textContent = text; }
 async function health(quiet) {
   try {
-    const { data } = await api("/health");
+    const { data } = await api("/health", { quiet: quiet });
     const missing = [!String(data.storage).startsWith("ready") && "storage", data.geminiKey !== "set" && "Gemini key"].filter(Boolean);
     setConn(missing.length ? "warn" : "ok", missing.length ? "Connected — missing " + missing.join(", ") : (String(data.storage).includes("KV") ? "Connected (backup storage)" : "Connected"));
     const vp = $("vidPill"); vp.hidden = data.videosLeftToday == null; vp.textContent = `${data.videosLeftToday} AI videos left today`;
     $("healthOut").textContent = `Storage: ${data.storage} · Database: ${data.database} · Gemini key: ${data.geminiKey} · Videos left today: ${data.videosLeftToday}`;
     return data;
-  } catch (e) { if (!quiet) $("healthOut").textContent = e.message; if (token && !/rejected/.test(e.message)) setConn("bad", "Not connected"); return null; }
+  } catch (e) { if (!quiet) $("healthOut").textContent = e.message; if (token && !/rejected/.test(e.raw || e.message)) setConn("bad", "Not connected"); return null; }
 }
 function openKeys() { $("tokIn").value = token; $("keysDlg").showModal(); }
 $("keysBtn").onclick = openKeys;
@@ -349,12 +499,12 @@ $("keysForm").addEventListener("submit", async (e) => {
 const blank = () => ({
   title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
   character: "", audio: null, cast: [], lyrics: [],
-  type: "music", style: "cinematic", hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
+  type: "music", typeChosen: false, style: "cinematic", hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
   shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
 let P = Object.assign(blank(), load() || {});
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
-let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set(LS.proj, JSON.stringify(P)), 300); }
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { store.set(LS.proj, JSON.stringify(P)); const m = $("savedMsg"); if (m) m.textContent = "Saved on this device " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); renderChecklist(); renderTimeline(); }, 300); }
 
 function bindProject() {
   $("title").value = P.title; $("pid").value = P.projectId; $("aspect").value = P.aspect;
@@ -364,6 +514,7 @@ function bindProject() {
   $("slateSecs").value = P.slateSecs; $("lyricMode").value = P.lyricMode; $("duckOn").checked = P.duck !== false;
   $("styleSel").value = P.style || "cinematic"; $("capPlat").value = P.platform || "tiktok"; $("caption").value = P.caption || "";
   setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime();
+  $("tapText").value = (P.lyrics || []).map((c) => c.line).join("\n"); renderChecklist(); renderTimeline();
 }
 $("title").oninput = (e) => { P.title = e.target.value; save(); };
 $("pid").onchange = (e) => { P.projectId = e.target.value.trim().replace(/[^\w.-]/g, "-") || P.projectId; e.target.value = P.projectId; save(); };
@@ -416,7 +567,7 @@ function applyType(k, len) {
   const D = len === "song" ? (songLen() || 180) : len;
   if (len === "song" && !songLen()) toast("Load the song so the video matches its exact length");
   const old = P.shots.slice().sort((a, b) => a.start - b.start);
-  P.type = k; P.aspect = ty.aspect; P.duration = Math.round(D * 100) / 100; P.slateSecs = ty.slate; P.lyricMode = ty.lyricMode; P.platform = ty.platform || P.platform;
+  P.type = k; P.typeChosen = true; P.aspect = ty.aspect; P.duration = Math.round(D * 100) / 100; P.slateSecs = ty.slate; P.lyricMode = ty.lyricMode; P.platform = ty.platform || P.platform;
   if (!ty.hook) P.hook = ""; else if (!P.hook) P.hook = (P.title || "").split("—")[0].trim().slice(0, 60);
   if (len === "song") P.audioStart = 0;
   P.shots = shotPlan(ty, P.duration).map((x, i) => { const o = old[i];
@@ -445,7 +596,7 @@ function newVoice(text = "", start = 0, voice = "Charon", stylePreset = "narrato
 $("addVo").onclick = () => { const last = P.voices[P.voices.length - 1]; P.voices.push(newVoice("", last && last.media ? +(last.start + last.media.seconds + 0.3).toFixed(2) : 0)); renderVoices(); save(); };
 function renderVoices() {
   const box = $("vos"); box.replaceChildren();
-  if (!P.voices.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No voice-overs yet. Add one for a promo, a story narration or an intro."; box.append(p); return; }
+  if (!P.voices.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No voice-overs yet. Add one for a promo, a story narration or an intro."; box.append(p); renderTimeline(); renderChecklist(); return; }
   P.voices.forEach((v, i) => {
     const el = document.createElement("div"); el.className = "vo";
     const tx = document.createElement("textarea"); tx.value = v.text; tx.maxLength = 2000; tx.placeholder = "Exactly what the voice should say…"; tx.setAttribute("aria-label", "Voice-over words");
@@ -470,6 +621,7 @@ function renderVoices() {
     if (v.media) { const a = document.createElement("audio"); a.controls = true; a.preload = "none"; a.src = v.media.url; parts.push(a); }
     el.append(...parts.slice(1)); box.append(el);
   });
+  renderTimeline(); renderChecklist();
 }
 function lab(text, ctl) { const l = document.createElement("label"); l.className = "f"; l.append(document.createTextNode(text), ctl); return l; }
 async function makeVoice(v, btn, sum) {
@@ -504,14 +656,15 @@ $("newBtn").onclick = () => {
   if (Date.now() - newArmed > 4000) { newArmed = Date.now(); $("newBtn").textContent = "Tap again to start fresh"; setTimeout(() => { $("newBtn").textContent = "New blank project"; }, 4000); toast("Your current project stays in the cloud if you used Cloud save."); return; }
   newArmed = 0; $("newBtn").textContent = "New blank project"; stop(); P = blank(); bindProject(); save(); toast("New blank project started");
 };
-$("presetBtn").onclick = async () => {
+$("presetBtn").onclick = () => loadWhoAmI();
+async function loadWhoAmI() {
   try {
     const { data } = await api("/presets/who-am-i");
     const p = data.preset; stop();
-    const keep = P.audio && /who/i.test(P.audio.name || "") ? P.audio : null;
+    const keep = P.audio || null; // never throw away the song you loaded
     P = Object.assign(blank(), {
       title: p.title, projectId: "who-am-i-master", aspect: P.aspect || "16:9", duration: p.durationSeconds, bpm: p.bpm,
-      character: p.character, audio: keep, cast: P.cast || [], voices: P.voices || [], type: "music", slateSecs: 6, lyricMode: "subtitle", songLen: p.durationSeconds,
+      character: p.character, audio: keep, cast: P.cast || [], voices: P.voices || [], type: "music", typeChosen: true, slateSecs: 6, lyricMode: "subtitle", songLen: p.durationSeconds,
       lyrics: p.cues.map((c) => ({ t: c.t, d: c.d, line: c.line, sub: c.sub || "" })),
       shots: p.acts.map((a) => ({ id: uid(), title: a.title, start: a.start, end: a.end,
         prompt: `${a.look}. Cinematic music video still for MP "Who Am I", moody stage lighting, shallow depth of field.`,
@@ -519,18 +672,18 @@ $("presetBtn").onclick = async () => {
     });
     bindProject(); save(); toast("Who Am I project loaded — 5 acts, your timed lyrics, 90.1 BPM. Pick a video type to cut a short.");
   } catch (e) { toast(e.message); }
-};
+}
 
 // ---------- Cloud sync ----------
 $("pushBtn").onclick = async () => {
   try { const { data } = await api("/project", { method: "POST", json: { projectId: P.projectId, payload: P } });
-    toast(`Saved to cloud as "${data.projectId}" — open it on any device with that ID`); } catch (e) { toast(e.message); }
+    toast(`Saved to the cloud as "${data.projectId}". Open it from Home → My projects on any device.`); loadProjects(); } catch (e) { toast(e.message); }
 };
-$("pullBtn").onclick = async () => {
-  const id = $("pid").value.trim(); if (!id) { toast("Type the cloud project ID in Project → Cloud project ID, then tap Cloud load"); $("pid").focus(); return; }
+$("pullBtn").onclick = () => { go("home", "h-projs"); loadProjects(); toast("Pick a project from My projects"); };
+async function openProject(id) {
   try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = Object.assign(blank(), data.payload); bindProject(); save();
-    toast(`Loaded "${id}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); } catch (e) { toast(e.message); }
-};
+    toast(`Opened "${P.title}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); go("scenes"); } catch (e) { toast(e.message); }
+}
 
 // ---------- Uploads ----------
 function toJpeg(file, max = 1600) {
@@ -561,18 +714,33 @@ function audioType(f) {
   const ext = (f.name.split(".").pop() || "").toLowerCase();
   return { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac" }[ext] || "";
 }
-$("audioIn").onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+$("audioIn").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) handleSong(f); };
+const dz = $("dropZone");
+dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("over"));
+dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("over"); const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("audio/") || /\.(mp3|m4a|wav|aac)$/i.test(x.name)); if (f) handleSong(f); else toast("Drop an MP3, M4A or WAV file"); });
+$("songPlay").onclick = () => { seek(0); play(); };
+$("songNext").onclick = () => go("song", "h-tap");
+async function handleSong(f) {
+  if (!f) return;
+  if (!(f.type.startsWith("audio/") || /\.(mp3|m4a|wav|aac)$/i.test(f.name))) {
+    const ex = explain("File type not allowed"); $("audioMsg").textContent = `"${f.name}" isn't a song file. Pick an MP3, M4A or WAV.`;
+    logProblem("song", `Not an audio file: ${f.name} (${f.type || "unknown type"})`, { plain: "That isn't a song file.", fix: ex.fix }); return;
+  }
   stop(); au.src = URL.createObjectURL(f); $("audioMsg").textContent = `${f.name} (playing from this device)`;
   P.audio = { name: f.name, r2Key: null, url: null }; save();
   if (f.size > 50 * 1024 * 1024) { toast("Song is over 50 MB — it works here but won't sync. Export an MP3 to sync."); return; }
   try { $("audioMsg").textContent = `Uploading ${f.name}…`; const d = await upload("audio", f, audioType(f));
-    P.audio = { name: f.name, r2Key: d.r2Key, url: d.mediaUrl }; save(); $("audioMsg").textContent = `${f.name} — saved to storage`;
-  } catch (err) { $("audioMsg").textContent = `${f.name} (this device only — ${err.message})`; }
-};
+    P.audio = { name: f.name, r2Key: d.r2Key, url: d.mediaUrl }; save(); $("audioMsg").textContent = `${f.name}, saved in your storage`;
+  } catch (err) { $("audioMsg").textContent = `${f.name} plays on this device only. ${err.message}`; }
+  paintSongBtns(); renderChecklist();
+}
+function paintSongBtns() { $("songBtns").hidden = !au.getAttribute("src"); }
 function paintAudio() {
-  if (P.audio && P.audio.url) { if (au.src !== P.audio.url) au.src = P.audio.url; $("audioMsg").textContent = `${P.audio.name} — from storage`; }
-  else if (!P.audio) { au.removeAttribute("src"); au.load(); $("audioMsg").textContent = "No song loaded — the preview runs silent."; }
+  if (P.audio && P.audio.url) { if (au.src !== P.audio.url) au.src = P.audio.url; $("audioMsg").textContent = `${P.audio.name}, saved in your storage`; }
+  else if (P.audio && !au.getAttribute("src")) { $("audioMsg").textContent = `"${P.audio.name}" was only on this device last time and didn't upload. Add it again above.`; }
+  else if (!P.audio) { au.removeAttribute("src"); au.load(); $("audioMsg").textContent = "No song yet. Videos can still be made without one."; }
+  paintSongBtns();
 }
 
 // ---------- Cast ----------
@@ -655,7 +823,7 @@ function renderShots() {
     }
     el.append(th, body); box.append(el);
   });
-  markActive(true);
+  markActive(true); renderTimeline(); renderChecklist();
 }
 function numIn(v, label, cb) { const i = document.createElement("input"); i.type = "number"; i.step = "0.01"; i.min = "0"; i.value = v; i.setAttribute("aria-label", label); i.onchange = () => cb(Math.max(0, parseFloat(i.value) || 0)); return i; }
 function chk(text, on, cb) { const l = document.createElement("label"); l.className = "chk"; const i = document.createElement("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = () => cb(i.checked); l.append(i, document.createTextNode(text)); return l; }
@@ -757,7 +925,7 @@ function mediaEl(m) {
 function aspectCss() { return (P.aspect || "16:9").replace(":", "/"); }
 function setAspect() { const [w, h] = ASPECTS[P.aspect] || ASPECTS["16:9"]; cv.width = w; cv.height = h; document.querySelectorAll(".thumb,.opt").forEach((x) => x.style.aspectRatio = aspectCss()); }
 const songT = () => (P.audioStart || 0) + t; // lyrics are timed to the song; the video may start mid-song
-function retime() { $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); }
+function retime() { $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); renderTimeline(); }
 function shotAt(time) { return P.shots.find((s) => time >= s.start && time < s.end) || null; }
 let activeId = null, activeVid = null;
 function markActive(force) {
@@ -914,10 +1082,178 @@ $("recBtn").onclick = () => {
   play();
 };
 
+// ---------- Steps ----------
+const STEP_KEYS = ["home", "song", "look", "scenes", "voice", "finish", "help"];
+function go(step, focusId) {
+  if (!STEP_KEYS.includes(step)) step = "home";
+  STEP_KEYS.forEach((k) => { const on = k === step; $("panel-" + k).hidden = !on; const tb = $("tab-" + k); tb.setAttribute("aria-selected", on); tb.tabIndex = on ? 0 : -1; });
+  document.body.dataset.step = step;
+  try { localStorage.setItem("mclearn.studio.step", step); } catch {}
+  $("tab-" + step).scrollIntoView({ block: "nearest", inline: "center" });
+  if (step === "help") loadHelp();
+  if (step === "home") { renderChecklist(); }
+  const target = focusId ? $(focusId) : null;
+  if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+  else if (window.innerWidth < 960) { const nav = document.querySelector(".steps"); if (nav.getBoundingClientRect().top < 0 || window.scrollY > nav.offsetTop) window.scrollTo({ top: nav.offsetTop, behavior: "smooth" }); }
+}
+document.querySelectorAll(".steps button").forEach((b) => { b.onclick = () => go(b.dataset.step); });
+document.querySelector(".steps").addEventListener("keydown", (e) => {
+  if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return; const i = STEP_KEYS.findIndex((k) => $("tab-" + k).getAttribute("aria-selected") === "true");
+  const n = STEP_KEYS[(i + (e.key === "ArrowRight" ? 1 : STEP_KEYS.length - 1)) % STEP_KEYS.length]; go(n); $("tab-" + n).focus(); e.preventDefault();
+});
+
+// ---------- Dashboard: checklist ----------
+function progress() {
+  const withMedia = P.shots.filter((x) => x.media).length;
+  return [
+    { k: "song", done: !!(P.audio && (P.audio.url || au.getAttribute("src"))), title: "Add your song", sub: P.audio ? P.audio.name : "MP3, M4A or WAV. Skip it for a story or promo." },
+    { k: "look", done: !!P.typeChosen, title: "Pick what you're making", sub: P.typeChosen ? `${(TYPES[P.type] || TYPES.music).label} · ${P.aspect} · ${fmt(P.duration)}` : "Music video, TikTok, Reel, story and more" },
+    { k: "scenes", done: P.shots.length > 0 && withMedia === P.shots.length, title: "Make your scenes", sub: `${withMedia} of ${P.shots.length} scenes have a picture or clip` },
+    { k: "voice", done: (P.lyrics || []).length > 0 || P.voices.some((v) => v.media) || !!P.hook, title: "Add voice & words", sub: "Optional: timed lyrics, voice-overs, hook text" },
+    { k: "finish", done: !!lastBlob, title: "Record & post", sub: lastBlob ? "Recorded. Tap Save video, then copy your caption." : "Record, save and copy your post caption" },
+  ];
+}
+function renderChecklist() {
+  const items = progress();
+  [["checklist", items], ["finCheck", items.slice(0, 4)]].forEach(([id, list]) => {
+    const box = $(id); if (!box) return; box.replaceChildren();
+    list.forEach((it, i) => { const li = document.createElement("li"); if (it.done) li.className = "done";
+      const b = document.createElement("button"); b.type = "button"; const dot = document.createElement("span"); dot.className = "dot"; dot.textContent = it.done ? "✓" : String(i + 1);
+      const tx = document.createElement("span"); const t1 = document.createElement("b"); t1.textContent = it.title; const t2 = document.createElement("small"); t2.textContent = it.sub; tx.append(t1, t2);
+      b.append(dot, tx); b.onclick = () => go(it.k); li.append(b); box.append(li); });
+  });
+  items.forEach((it) => { const tb = $("tab-" + it.k); if (tb) tb.classList.toggle("done", it.done); });
+}
+
+// ---------- Dashboard: buttons ----------
+let dashArmed = 0;
+$("dashNew").onclick = () => {
+  if (P.shots.some((x) => x.media) && Date.now() - dashArmed > 4000) { dashArmed = Date.now(); $("dashNew").textContent = "Tap again to start fresh"; setTimeout(() => { $("dashNew").textContent = "Start a new video"; }, 4000); toast("Your current project stays in the cloud if you saved it."); return; }
+  dashArmed = 0; $("dashNew").textContent = "Start a new video"; stop(); P = blank(); bindProject(); save(); go("song"); toast("New video started. Add your song first.");
+};
+$("dashWho").onclick = async () => { await loadWhoAmI(); go("look"); };
+$("dashHelp").onclick = () => go("help");
+$("finRec").onclick = () => { $("recBtn").click(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
+$("finPlay").onclick = () => { seek(0); play(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
+
+// ---------- Dashboard: my projects ----------
+async function loadProjects() {
+  const box = $("projList");
+  if (!token) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: "Connect your studio (Settings) to see projects saved in the cloud." })); return; }
+  try {
+    const { data } = await api("/projects", { quiet: true }); box.replaceChildren();
+    const open = document.createElement("div"); open.className = "row";
+    const inp = document.createElement("input"); inp.type = "text"; inp.placeholder = "Or type a save name"; inp.setAttribute("aria-label", "Save name to open"); inp.style.flex = "1"; inp.autocapitalize = "off";
+    const ob = document.createElement("button"); ob.textContent = "Open"; ob.onclick = () => inp.value.trim() ? openProject(inp.value.trim()) : toast("Type a save name first");
+    if (!data.projects.length) box.append(Object.assign(document.createElement("p"), { className: "muted", textContent: "Nothing saved to the cloud yet. Tap Save to cloud at the top." }));
+    data.projects.forEach((x) => {
+      const row = document.createElement("div"); row.className = "projrow"; const d = document.createElement("div");
+      const b = document.createElement("b"); b.textContent = x.title || x.id; const sm = document.createElement("small");
+      sm.textContent = `${x.id === P.projectId ? "Open now · " : ""}${(TYPES[x.type] || {}).label || "Video"} · saved ${new Date(x.updated_at).toLocaleString()} · save name: ${x.id}`; d.append(b, sm);
+      const o = document.createElement("button"); o.textContent = "Open"; o.onclick = () => openProject(x.id);
+      const r = document.createElement("button"); r.className = "ghost danger"; r.textContent = "Remove"; let armed = 0;
+      r.onclick = async () => { if (Date.now() - armed > 4000) { armed = Date.now(); r.textContent = "Tap again"; setTimeout(() => { r.textContent = "Remove"; }, 4000); return; }
+        try { await api("/project?id=" + encodeURIComponent(x.id), { method: "DELETE" }); toast(`Removed "${x.title || x.id}" from the cloud list`); loadProjects(); } catch (e) { toast(e.message); } };
+      row.append(d, o, r); box.append(row);
+    });
+    open.append(inp, ob); box.append(open);
+  } catch (e) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: e.message })); }
+}
+$("projRefresh").onclick = loadProjects;
+
+// ---------- Dashboard: system check ----------
+async function runSystemCheck() {
+  const box = $("sysList"); const rows = [];
+  const h = token ? await health(true) : null;
+  rows.push(!token ? ["bad", "Studio connection", "Not connected yet.", "Tap Settings and paste your STUDIO_ACCESS_TOKEN."]
+    : h ? ["ok", "Studio connection", "Connected to your studio."] : ["bad", "Studio connection", "Can't reach the studio, or the password didn't match.", "Tap Settings and check your token. If the app isn't live yet, see How to use → Going live."]);
+  if (h) {
+    const st = String(h.storage);
+    rows.push(st === "ready" ? ["ok", "Media storage", "R2 storage is on: room for big files."] : st.startsWith("ready") ? ["warn", "Media storage", "Backup storage is on: files up to 25 MB.", "Turn on R2 in Cloudflare for bigger files. Old files keep working."] : ["bad", "Media storage", "Not connected.", "Check the storage settings in Cloudflare."]);
+    rows.push(h.geminiKey === "set" ? ["ok", "Google AI key", "Set. AI pictures, clips and voices are ready."] : ["bad", "Google AI key", "Missing.", "Add GEMINI_API_KEY in Cloudflare → Settings → Variables and Secrets, then redeploy."]);
+    rows.push(h.database === "ready" ? ["ok", "Project database", "Ready for cloud saves."] : ["bad", "Project database", "Missing.", "Check the DB setting in wrangler.toml."]);
+    rows.push([h.videosLeftToday > 0 ? "ok" : "warn", "AI videos left today", `${h.videosLeftToday} left.`, h.videosLeftToday > 0 ? "" : "Resets at midnight Central."]);
+  }
+  const mime = pickMime();
+  rows.push(mime && cv.captureStream ? ["ok", "Video recording on this device", `Records ${mime.includes("mp4") ? "MP4" : "WebM"} video with sound.`] : ["bad", "Video recording on this device", "This browser can't record video.", "Use Chrome on your Chromebook, or Safari on iPhone/iPad with iOS 16 or newer."]);
+  rows.push((window.AudioContext || window.webkitAudioContext) ? ["ok", "Sound mixing", "Song, voice-overs and music lowering all work here."] : ["bad", "Sound mixing", "This browser can't mix sound.", "Update your browser."]);
+  let ls = true; try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); } catch { ls = false; }
+  rows.push(ls ? ["ok", "Saving on this device", "Your work stays on this device between visits."] : ["warn", "Saving on this device", "This browser won't keep work between visits (private mode?).", "Use Save to cloud often."]);
+  box.replaceChildren(...rows.map(([k, title, msg, fix]) => { const r = document.createElement("div"); r.className = "sysrow " + k; const ic = document.createElement("span"); ic.className = "ic"; ic.setAttribute("aria-label", { ok: "OK", warn: "Heads up", bad: "Needs fixing" }[k]);
+    const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = title; const m = document.createElement("small"); m.textContent = msg + (fix ? " " + fix : ""); d.append(b, m); r.append(ic, d); return r; }));
+  return rows;
+}
+$("sysRun").onclick = runSystemCheck;
+$("probClear").onclick = () => { problems = []; try { localStorage.removeItem("mclearn.studio.problems"); } catch {} renderProblems(); };
+$("probCopy").onclick = async () => {
+  const txt = ["McLearn Media Studio problem report", `Browser: ${navigator.userAgent}`, `Project: ${P.title} (${P.projectId})`, "", ...problems.map((x) => `[${x.at}] ${x.where}: ${x.plain}\n  raw: ${x.raw}`)].join("\n");
+  try { await navigator.clipboard.writeText(txt); toast("Report copied. Paste it to Claude."); } catch { toast("Couldn't copy. Take a screenshot of the Problems log instead."); }
+};
+
+// ---------- Tap-along lyric timing ----------
+let tap = null;
+function tapShow() {
+  if (!tap) return; const cur = tap.lines[tap.times.length], nxt = tap.lines[tap.times.length + 1];
+  $("tapNow").textContent = cur || "All lines timed. Tap Finish."; $("tapNext").textContent = nxt ? "Next: " + nxt : (cur ? "Last line" : "");
+  $("tapUndo").disabled = !tap.times.length;
+}
+$("tapStart").onclick = () => {
+  const lines = $("tapText").value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (!lines.length) return toast("Paste your lyrics first, one line per row");
+  if (!au.getAttribute("src")) { toast("Add your song first (top of this step)"); return go("song", "h-audio"); }
+  stop(); audioGraph(); tap = { lines, times: [] }; au.currentTime = 0; au.play().catch(() => toast("Tap Start timing again to start the sound"));
+  $("tapBtn").hidden = false; $("tapStop").disabled = false; $("tapStart").disabled = true; tapShow(); $("tapBtn").focus();
+};
+function tapHit() { if (!tap || tap.times.length >= tap.lines.length) return; tap.times.push(au.currentTime); tapShow(); }
+$("tapBtn").onclick = tapHit;
+$("tapUndo").onclick = () => { if (tap && tap.times.length) { tap.times.pop(); tapShow(); } };
+$("tapStop").onclick = () => {
+  if (!tap) return; au.pause(); const n = tap.times.length;
+  if (n) {
+    const end = isFinite(au.duration) ? au.duration : tap.times[n - 1] + 6;
+    P.lyrics = tap.times.map((t0, i) => ({ t: Math.round(t0 * 100) / 100, line: tap.lines[i], sub: "", d: Math.round(Math.max(1, Math.min(10, ((i < n - 1 ? tap.times[i + 1] : Math.min(end, t0 + 6)) - t0) - 0.15)) * 100) / 100 }));
+    $("lyrics").value = lyricsToText(P.lyrics); fillStartLines(); save();
+    toast(`${n} of ${tap.lines.length} lines timed. Play the preview to check.`);
+  } else toast("No lines were tapped.");
+  tap = null; $("tapBtn").hidden = true; $("tapStop").disabled = true; $("tapStart").disabled = false; $("tapUndo").disabled = true; $("tapNext").textContent = "";
+};
+
+// ---------- Visual timeline ----------
+function renderTimeline() {
+  const D = Math.max(1, P.duration), pct = (x) => Math.max(0, Math.min(100, (x / D) * 100));
+  const sc = $("tlScenes"), ly = $("tlLyrics"), vo = $("tlVoices"); if (!sc) return;
+  sc.replaceChildren(...P.shots.map((x, i) => { const b = document.createElement("div"); b.className = "tlb sc" + (x.media ? " has" : ""); b.style.left = pct(x.start) + "%"; b.style.width = Math.max(0.6, pct(x.end) - pct(x.start)) + "%"; b.textContent = String(i + 1); b.title = x.title; return b; }));
+  const off = P.audioStart || 0;
+  ly.replaceChildren(...(P.lyrics || []).filter((c) => c.t - off >= 0 && c.t - off <= D).map((c) => { const m = document.createElement("div"); m.className = "tlm"; m.style.left = pct(c.t - off) + "%"; m.title = c.line; return m; }));
+  vo.replaceChildren(...P.voices.filter((v) => v.media).map((v) => { const b = document.createElement("div"); b.className = "tlb vo"; b.style.left = pct(v.start) + "%"; b.style.width = Math.max(0.6, pct(v.start + v.media.seconds) - pct(v.start)) + "%"; b.textContent = "voice"; return b; }));
+}
+(() => {
+  const tl = $("tl"); let dragging = false;
+  const at = (e) => { const r = tl.getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; seek(Math.max(0, Math.min(1, x / r.width)) * P.duration); };
+  tl.addEventListener("pointerdown", (e) => { dragging = true; tl.setPointerCapture(e.pointerId); at(e); });
+  tl.addEventListener("pointermove", (e) => { if (dragging) at(e); });
+  tl.addEventListener("pointerup", () => { dragging = false; });
+  tl.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { seek(t + 1); e.preventDefault(); } if (e.key === "ArrowLeft") { seek(t - 1); e.preventDefault(); } });
+})();
+
+// ---------- How to use (one guide: help.html, shown here too) ----------
+let helpLoaded = false;
+async function loadHelp() {
+  if (helpLoaded) return;
+  try { const r = await fetch("help.html"); const html = await r.text(); const doc = new DOMParser().parseFromString(html, "text/html");
+    const main = doc.querySelector("main"); if (!main) throw new Error("no guide");
+    main.querySelectorAll("script,style,iframe").forEach((x) => x.remove());
+    $("helpBody").replaceChildren(...[...main.childNodes].map((n) => document.importNode(n, true))); helpLoaded = true;
+  } catch { $("helpBody").replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: "The guide couldn't load here. Tap Open as a page." })); }
+}
+
 // ---------- Boot ----------
 bindProject();
 requestAnimationFrame(frame);
-if (token) health(true).then(() => resumeJobs()); else setTimeout(openKeys, 400);
+renderProblems();
+let startStep = "home"; try { startStep = localStorage.getItem("mclearn.studio.step") || "home"; } catch {}
+go(startStep);
+runSystemCheck().then(() => { if (token) { resumeJobs(); loadProjects(); } });
 })();
 </script>
 </body>

@@ -14,7 +14,7 @@ export default {
     const url = new URL(request.url);
     const cors = {
       "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Max-Age": "86400",
     };
@@ -119,9 +119,17 @@ export default {
 
       if (url.pathname === "/projects" && request.method === "GET") {
         const { results } = await env.DB.prepare(
-          `SELECT id, updated_at FROM studio_projects ORDER BY updated_at DESC LIMIT 100`
+          `SELECT id, updated_at, json_extract(payload, '$.title') AS title, json_extract(payload, '$.type') AS type FROM studio_projects ORDER BY updated_at DESC LIMIT 100`
         ).all();
         return json({ ok: true, projects: results }, 200, cors);
+      }
+
+      // Remove a saved project from the cloud list (its media files stay in storage).
+      if (url.pathname === "/project" && request.method === "DELETE") {
+        const projectId = url.searchParams.get("id");
+        if (!projectId) return json({ error: "Project id is required" }, 400, cors);
+        await env.DB.prepare(`DELETE FROM studio_projects WHERE id = ?1`).bind(projectId).run();
+        return json({ ok: true, removed: projectId }, 200, cors);
       }
 
       return json({ error: "Route not found" }, 404, cors);
