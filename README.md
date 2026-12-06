@@ -30,7 +30,7 @@ mclearn-studio/
 5. **Open** https://mclearn-studio.mclearn2025.workers.dev → paste your token → **Save & test**. All three should read ready: Storage, Database, Gemini key.
 
 ## Using it
-- **Load "Who Am I (Remastered)"** → 5 acts, your real timed lyrics, 90.1 BPM, locked character.
+- **Step 1 → "your released songs" → Who Am I (Remastered)** → 5 acts, your real timed lyrics, 90.1 BPM. Loads only when you choose it, and adds no person: faces come only from cast photos you upload and tick per scene.
 - **Cast & face lock** → add IMG_1174 (or any photo you have rights to); tick it on a shot.
 - **Generate** = AI keyframe. Switch a shot to **AI video clip (Omni)** for motion (counts toward the daily limit).
 - **Use my own image/clip** → put your existing keyframes or Gemini clips on any shot (free).

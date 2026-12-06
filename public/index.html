@@ -222,7 +222,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-home">Welcome to your studio</h2>
       <p class="muted">Make a music video, TikTok, Reel or short film in 5 steps. Your work saves on this device by itself. Tap <b>Save to cloud</b> to open it on your iPhone, iPad or Chromebook.</p>
       <ol class="check" id="checklist"></ol>
-      <div class="row"><button class="pri" id="dashNew">Start a new video</button><button id="dashWho">Open "Who Am I"</button><button id="dashHelp" class="ghost">How to use</button></div>
+      <div class="row"><button class="pri" id="dashNew">Start a new video</button><button id="dashHelp" class="ghost">How to use</button></div>
     </section>
     <section class="card" id="installCard" aria-labelledby="h-install" hidden>
       <h2 id="h-install">Install the studio</h2>
@@ -247,6 +247,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-audio"><span class="n">1</span> Your song</h2>
       <label class="drop" id="dropZone"><input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"><b>♫ Add your song</b><span>Tap to choose an MP3, M4A or WAV, or drag it here</span></label>
       <div class="row"><span class="muted" id="audioMsg">No song yet. Videos can still be made without one.</span></div>
+      <label class="f">Making a video for one of your released songs? Pick it to bring in its timed lyrics<select id="catalogSel"><option value="">Choose a song…</option><option value="who-am-i">Who Am I (Remastered) · MP</option></select></label>
+      <p class="muted" id="catalogMsg" role="status"></p>
       <div class="row" id="songBtns" hidden><button id="songPlay">▶ Play from the start</button><button id="songNext" class="pri">Next: time your lyrics →</button></div>
       <p class="note">Songs are saved to your McLearn storage so the project opens with sound on every device. On iPhone, songs bought or streamed in Apple Music can't be added; save your MP3 to the Files app first. MP3 or M4A works best (backup storage allows files up to 25 MB).</p>
     </section>
@@ -258,6 +260,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><button id="tapStart" class="pri">Start timing</button><button id="tapUndo" disabled>Undo last tap</button><button id="tapStop" disabled>Finish</button></div>
       <button id="tapBtn" class="tapbig" hidden><small>Tap when this line starts</small><span id="tapNow"></span></button>
       <p class="muted" id="tapNext"></p>
+      <p class="tip" id="lyrReady" hidden>These lyrics are already timed to the song. Press ▶ Play on the preview to check them. Tap <b>Start timing</b> only if you want to redo the timing.</p>
     </section>
 
     <section class="card" aria-labelledby="h-lyr">
@@ -283,7 +286,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
 
     <section class="card" aria-labelledby="h-short">
       <h2 id="h-short"><span class="n">2</span> Short-form settings</h2>
-      <label class="f">Hook text (big words in the first 3 seconds; leave empty for none)<input type="text" id="hook" maxlength="80" placeholder="e.g. Who am I when the crowd goes home?"></label>
+      <label class="f">Hook text (big words in the first 3 seconds; leave empty for none)<input type="text" id="hook" maxlength="80" placeholder="e.g. New music out now"></label>
       <div class="grid2">
         <label class="f">Song starts at (m:ss)<input type="text" id="audioStart" inputmode="decimal" placeholder="0:00"></label>
         <label class="f">…or start at a lyric line<select id="startLine"><option value="">Choose a line</option></select></label>
@@ -297,7 +300,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
 
     <section class="card" aria-labelledby="h-proj">
       <h2 id="h-proj"><span class="n">2</span> Project details</h2>
-      <div class="row"><button id="presetBtn" class="pri">Load "Who Am I (Remastered)"</button><button id="newBtn" class="ghost">New blank project</button></div>
+      <div class="row"><button id="newBtn" class="ghost">New blank project</button></div>
       <label class="f">Project title<input type="text" id="title"></label>
       <div class="grid2">
         <label class="f">Save name (letters, numbers, dashes)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
@@ -316,7 +319,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-cast"><span class="n">3</span> Cast &amp; face lock</h2>
       <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
       <div class="cast" id="cast"></div>
-      <p class="note">Tick a photo on a scene and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
+      <p class="note">Nobody is put in a scene for you. Tick a photo on a scene and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
     </section>
 
     <section class="card" aria-labelledby="h-shots">
@@ -662,7 +665,7 @@ function applyType(k, len) {
   P.shots = shotPlan(ty, P.duration).map((x, i) => { const o = old[i];
     return { id: uid(), title: x.title, start: Math.round(x.a * 100) / 100, end: Math.round(x.b * 100) / 100,
       prompt: (o && o.prompt) || x.prompt, model: "gemini-3.1-flash-image", useCharacter: o ? o.useCharacter : !!P.character,
-      refs: o ? o.refs : (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: o ? o.media : null, options: o ? o.options : null, job: null }; });
+      refs: o ? o.refs : [], media: o ? o.media : null, options: o ? o.options : null, job: null }; });
   if (ty.vo && !P.voices.length) P.voices.push(newVoice(`New music from ${brand.artist}. ${P.title.split("—")[0].trim()}. Out now on every platform. Hear the full song at the link.`, 0.4, "Sulafat", "announcer"));
   if (ty.narrate && !P.voices.length) P.voices.push(newVoice("", 0.5, "Gacrux", "narrator"));
   bindProject(); save(); $("typeMsg").textContent = `${ty.label}: ${P.aspect}, ${fmt(P.duration)}, ${P.shots.length} shots, ${P.slateSecs}s end card.`;
@@ -761,23 +764,34 @@ $("newBtn").onclick = () => {
   if (Date.now() - newArmed > 4000) { newArmed = Date.now(); $("newBtn").textContent = "Tap again to start fresh"; setTimeout(() => { $("newBtn").textContent = "New blank project"; }, 4000); toast("Your current project stays in the cloud if you used Cloud save."); return; }
   newArmed = 0; $("newBtn").textContent = "New blank project"; stop(); P = blank(); bindProject(); save(); toast("New blank project started");
 };
-$("presetBtn").onclick = () => loadWhoAmI();
 async function loadWhoAmI() {
   try {
     const { data } = await api("/presets/who-am-i");
     const p = data.preset; stop();
     const keep = P.audio || null; // never throw away the song you loaded
     P = Object.assign(blank(), {
-      title: p.title, projectId: "who-am-i-master", aspect: P.aspect || "16:9", duration: p.durationSeconds, bpm: p.bpm,
-      character: p.character, audio: keep, cast: P.cast || [], voices: P.voices || [], type: "music", typeChosen: true, slateSecs: 6, lyricMode: "subtitle", songLen: p.durationSeconds,
+      title: p.title, projectId: "who-am-i-master", catalog: "who-am-i", aspect: P.aspect || "16:9", duration: p.durationSeconds, bpm: p.bpm,
+      character: P.character || "", audio: keep, cast: P.cast || [], voices: P.voices || [], type: "music", typeChosen: true, slateSecs: 6, lyricMode: "subtitle", songLen: p.durationSeconds,
       lyrics: p.cues.map((c) => ({ t: c.t, d: c.d, line: c.line, sub: c.sub || "" })),
       shots: p.acts.map((a) => ({ id: uid(), title: a.title, start: a.start, end: a.end,
         prompt: `${a.look}. Cinematic music video still for MP "Who Am I", moody stage lighting, shallow depth of field.`,
-        model: "gemini-3.1-flash-image", useCharacter: true, refs: (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: null, job: null })),
+        model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null })),
     });
-    bindProject(); save(); toast("Who Am I project loaded — 5 acts, your timed lyrics, 90.1 BPM. Pick a video type to cut a short.");
-  } catch (e) { toast(e.message); }
+    bindProject(); save(); $("catalogSel").value = "who-am-i";
+    $("catalogMsg").textContent = `Who Am I (Remastered) is ready: ${p.cues.length} timed lyric lines, ${p.bpm} beats per minute, 5 scenes.` + (P.audio ? " Tap Next to check the lyrics." : " Add the song file above for sound, or tap Next to check the lyrics.");
+    toast("Who Am I loaded with its timed lyrics"); return true;
+  } catch (e) { toast(e.message); $("catalogSel").value = P.catalog || ""; return false; }
 }
+const CATALOG = { "who-am-i": { name: "Who Am I (Remastered)", load: loadWhoAmI, file: /who[\s_-]*am[\s_-]*i\b/i } };
+let catArmed = 0, catPending = "";
+$("catalogSel").onchange = async (e) => {
+  const k = e.target.value; if (!k || !CATALOG[k]) { $("catalogSel").value = P.catalog || ""; return; }
+  if (P.shots.some((x) => x.media) && !(catPending === k && Date.now() - catArmed < 8000)) {
+    catPending = k; catArmed = Date.now(); $("catalogSel").value = P.catalog || "";
+    $("catalogMsg").textContent = `This replaces your current scenes (your song file, cast and voice-overs stay). Choose ${CATALOG[k].name} again to confirm.`; return;
+  }
+  catPending = ""; catArmed = 0; $("catalogMsg").textContent = "Loading…"; await CATALOG[k].load(); paintSongBtns();
+};
 
 // ---------- Cloud sync ----------
 $("pushBtn").onclick = async () => {
@@ -838,9 +852,17 @@ async function handleSong(f) {
   try { $("audioMsg").textContent = `Uploading ${f.name}…`; const d = await upload("audio", f, audioType(f));
     P.audio = { name: f.name, r2Key: d.r2Key, url: d.mediaUrl }; save(); $("audioMsg").textContent = `${f.name}, saved in your storage`;
   } catch (err) { $("audioMsg").textContent = `${f.name} plays on this device only. ${err.message}`; }
+  const match = Object.keys(CATALOG).find((k) => CATALOG[k].file.test(f.name));
+  if (match && P.catalog !== match) $("catalogMsg").textContent = `This looks like ${CATALOG[match].name}. To bring in its timed lyrics, choose it above.`;
   paintSongBtns(); renderChecklist();
 }
-function paintSongBtns() { $("songBtns").hidden = !au.getAttribute("src"); }
+function paintSongBtns() {
+  const has = !!au.getAttribute("src"), ready = !!(P.catalog && P.lyrics && P.lyrics.length);
+  $("songBtns").hidden = !(has || ready); $("songPlay").hidden = !has;
+  $("songNext").textContent = ready ? "Next: check your lyrics →" : "Next: time your lyrics →";
+  $("lyrReady").hidden = !ready; if ($("catalogSel").value !== (P.catalog || "")) $("catalogSel").value = P.catalog || "";
+  if (!P.catalog && !/again to confirm|choose it above/.test($("catalogMsg").textContent)) $("catalogMsg").textContent = "";
+}
 function paintAudio() {
   if (P.audio && P.audio.url) { if (au.src !== P.audio.url) au.src = P.audio.url; $("audioMsg").textContent = `${P.audio.name}, saved in your storage`; }
   else if (P.audio && !au.getAttribute("src")) { $("audioMsg").textContent = `"${P.audio.name}" was only on this device last time and didn't upload. Add it again above.`; }
@@ -1320,7 +1342,6 @@ $("dashNew").onclick = () => {
   if (P.shots.some((x) => x.media) && Date.now() - dashArmed > 4000) { dashArmed = Date.now(); $("dashNew").textContent = "Tap again to start fresh"; setTimeout(() => { $("dashNew").textContent = "Start a new video"; }, 4000); toast("Your current project stays in the cloud if you saved it."); return; }
   dashArmed = 0; $("dashNew").textContent = "Start a new video"; stop(); P = blank(); bindProject(); save(); go("song"); toast("New video started. Add your song first.");
 };
-$("dashWho").onclick = async () => { await loadWhoAmI(); go("look"); };
 $("dashHelp").onclick = () => go("help");
 $("finRec").onclick = () => { $("recBtn").click(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
 $("finPlay").onclick = () => { seek(0); play(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
@@ -1606,7 +1627,7 @@ function buildScreenplay(play, narrator, styleKey) {
     });
     const secs = Math.max(4, Math.round((c - t0 + .35 + Math.min(6, quiet * .12)) * 10) / 10);
     shots.push({ id, title: `${i + 1}. ${sc.heading || "SCENE " + (i + 1)}`.slice(0, 80), start: rnd2(t0), end: rnd2(t0 + secs), prompt: [headingWords(sc.heading), action].filter(Boolean).join(". ").slice(0, 400) || `Scene ${i + 1}`,
-      model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: (P.cast || []).slice(0, 1).map((x) => x.r2Key), media: null, job: null });
+      model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: [], media: null, job: null });
     t0 += secs;
   });
   if (!shots.length) return toast("No scenes found in that screenplay");
@@ -1663,7 +1684,7 @@ $("scriptBuild").onclick = () => {
   list.forEach((para, i) => {
     const m = para.match(/^\[([^\]]+)\]\s*([\s\S]*)$/), visual = m ? m[1].trim() : "", words = (m ? m[2] : para).trim();
     const secs = Math.max(4, Math.round(((words.split(/\s+/).filter(Boolean).length * .42) + .8) * 10) / 10), id = uid();
-    shots.push({ id, title: `SCENE ${i + 1}`, start: Math.round(t0 * 100) / 100, end: Math.round((t0 + secs) * 100) / 100, prompt: visual || `Illustrate this moment: ${words.slice(0, 240)}`, model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: null, job: null });
+    shots.push({ id, title: `SCENE ${i + 1}`, start: Math.round(t0 * 100) / 100, end: Math.round((t0 + secs) * 100) / 100, prompt: visual || `Illustrate this moment: ${words.slice(0, 240)}`, model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: [], media: null, job: null });
     if (words) voices.push(Object.assign(newVoice(words.slice(0, 2000), Math.round((t0 + .3) * 100) / 100, voice, sp), { sceneId: id }));
     t0 += secs;
   });
