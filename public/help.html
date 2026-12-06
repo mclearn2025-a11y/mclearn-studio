@@ -42,7 +42,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <a href="./">Open the studio</a>
 </header>
 <nav class="toc" aria-label="Guide sections">
-  <a href="#quick">Quick start</a><a href="#song">1 Song</a><a href="#look">2 Type &amp; look</a><a href="#scenes">3 Scenes</a><a href="#voice">4 Voice &amp; words</a><a href="#finish">5 Finish &amp; post</a><a href="#platforms">Platform sizes</a><a href="#save">Saving</a><a href="#trouble">Fixing problems</a><a href="#live">Going live</a><a href="#limits">What it can't do</a>
+  <a href="#quick">Quick start</a><a href="#song">1 Song</a><a href="#look">2 Type &amp; look</a><a href="#scenes">3 Scenes</a><a href="#voice">4 Voice &amp; words</a><a href="#finish">5 Finish &amp; post</a><a href="#platforms">Platform sizes</a><a href="#install">Install</a><a href="#save">Saving</a><a href="#trouble">Fixing problems</a><a href="#live">Going live</a><a href="#limits">What it can't do</a>
 </nav>
 <main>
   <h2 id="quick">Quick start: your first video in 5 steps</h2>
@@ -84,9 +84,11 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
       <tr><td>Facebook feed post</td><td>4:5</td><td>Posts in the Facebook and Instagram feed</td></tr>
       <tr><td>Release promo / ad</td><td>9:16 tall</td><td>"Out now" ads with a voice-over</td></tr>
       <tr><td>Story / short film</td><td>16:9 wide</td><td>Narrated scenes, longer stories</td></tr>
+      <tr><td>Cinematic film</td><td>2.39:1 widescreen</td><td>Movie-style films and screenplays for YouTube</td></tr>
       <tr><td>Audio visualizer</td><td>1:1 square</td><td>Bars that move with the music</td></tr>
     </tbody>
   </table></div>
+  <p class="tip"><b>Widescreen (2.39:1):</b> the extra-wide movie shape. Pick <b>Cinematic film</b>, or choose 2.39:1 under Project details. Pictures are made extra-wide to match. AI video clips come out 16:9 and the studio trims the top and bottom to fit. Best for YouTube. For TikTok or Reels, switch to 9:16.</p>
   <p>Picking a type sets the shape, length, scenes, lyric look and end card for you. Your song, lyrics, cast and voice-overs stay when you switch. If your scenes already have pictures, tap the type twice to confirm.</p>
   <h3>Short-form settings</h3>
   <ul>
@@ -113,6 +115,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <li><b>AI video clip (Omni)</b>: makes a moving clip instead of a still picture. It takes a minute or two and counts toward your daily video limit (10 a day).</li>
     <li><b>Use my own image/clip</b>: add a photo or video you already have. It's free.</li>
     <li><b>Make all missing pictures</b>: fills every empty scene with a picture in one go.</li>
+    <li><b>⬇ Shot list</b>: saves every scene as a spreadsheet (CSV): scene number, timing, picture description, camera move, transition, dialogue and lyrics. Open it in Google Sheets, Excel or Numbers to plan a shoot or share with a crew.</li>
   </ul>
   <p class="tip"><b>Cost:</b> every AI picture, choice, clip and voice is a paid request on your Google AI key. Four choices cost four pictures. <b>Make all missing pictures</b> tells you how many pictures it will make and asks you to tap again.</p>
   <h3>Make it move</h3>
@@ -135,6 +138,15 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <li>Go to Step 4 and tap <b>Make all voices</b>. Each scene stretches to fit its narration.</li>
     <li>Come back and <b>Generate</b> each scene's picture.</li>
   </ol>
+  <h3>Screenplays (Fountain and Final Draft)</h3>
+  <ol>
+    <li>In <b>Script to scenes</b>, tap <b>Import screenplay</b> and pick a <b>.fountain</b> or <b>.fdx</b> (Final Draft) file. You can also paste a screenplay straight into the box.</li>
+    <li>Every <code>INT.</code> or <code>EXT.</code> heading becomes a scene. The heading and the action lines become the picture description.</li>
+    <li>Each character gets their own voice, and keeps it in every scene. Notes like <code>(quietly)</code> become how the line is read.</li>
+    <li>Want a narrator to read the action too? Tick <b>Narrator reads the action lines too</b> before you tap <b>Build scenes</b>.</li>
+    <li>Change any character's voice in Step 4, tap <b>Make all voices</b>, and each scene stretches so everyone's lines play in order.</li>
+  </ol>
+  <p class="tip"><b>Fountain</b> is plain text, so you can write a screenplay in any notes app. Put a blank line before each scene heading and each character's name in CAPITALS on its own line, with their words on the lines under it. Up to 200 scenes per import.</p>
 
   <h2 id="voice">Step 4: Voice and words</h2>
   <h3>Voice-overs</h3>
@@ -177,8 +189,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
       <tr><td>Instagram Reels</td><td>9:16</td><td>20 min (over 3 min isn't shown to new viewers)</td><td>15–45 seconds</td></tr>
       <tr><td>Facebook Reels</td><td>9:16 (feed 4:5)</td><td>No fixed limit</td><td>15–30 seconds</td></tr>
       <tr><td>YouTube Shorts</td><td>9:16</td><td>3 min</td><td>15–45 seconds</td></tr>
-      <tr><td>YouTube</td><td>16:9</td><td>15 min (longer once verified)</td><td>Whole song or story</td></tr>
-      <tr><td>X</td><td>16:9, 1:1 or 9:16</td><td>2 min 20 s (more with Premium)</td><td>Under 1 minute</td></tr>
+      <tr><td>YouTube</td><td>16:9 (2.39:1 widescreen works too)</td><td>15 min (longer once verified)</td><td>Whole song or story</td></tr>
+      <tr><td>X</td><td>16:9, 1:1, 9:16 or 2.39:1</td><td>2 min 20 s (more with Premium)</td><td>Under 1 minute</td></tr>
     </tbody>
   </table></div>
   <p class="tip"><b>One video for everywhere:</b> a 9:16 video under 60 seconds uploads cleanly to TikTok, Reels, Facebook and Shorts.</p>
@@ -188,6 +200,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <li>Your work saves on <b>this device</b> automatically as you go.</li>
     <li>Tap <b>Save to cloud</b> to keep it in your McLearn storage. Then on your iPhone, iPad or Chromebook, go to <b>Home → My projects</b> and tap <b>Open</b>.</li>
     <li>The <b>save name</b> (Step 2 → Project details) is how the cloud tells projects apart. Two projects with the same save name overwrite each other.</li>
+  </ul>
+
+  <h2 id="install">Install it like an app (works offline)</h2>
+  <ul>
+    <li><b>iPhone or iPad:</b> open the studio in Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>.</li>
+    <li><b>Chromebook:</b> in Chrome, tap the install icon at the right of the address bar, or use <b>Install app</b> on the Home step.</li>
+    <li>Once installed, it opens in its own window. With no internet it still opens with your projects, timeline, lyrics and How to use. Making new pictures, clips and voices, and saving to the cloud, wait until you're back online.</li>
+    <li>Updates come in by themselves whenever you're online.</li>
   </ul>
 
   <h2 id="trouble">Fixing problems</h2>
@@ -219,6 +239,8 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     <li>Recording happens in real time. Long videos take as long as they play.</li>
     <li>It can't use songs locked inside Apple Music or Spotify.</li>
     <li>Phones get warm on long recordings. For videos over 10 minutes, use your Chromebook plugged in.</li>
+    <li>Without internet it can open and edit, but it can't make new AI pictures, clips or voices.</li>
+    <li>Screenplay import reads Fountain and Final Draft (.fdx). For a PDF screenplay, copy the text and paste it in.</li>
     <li>AI pictures can vary between tries. Face lock gets close to your look, but check every scene before you post.</li>
   </ul>
 </main>

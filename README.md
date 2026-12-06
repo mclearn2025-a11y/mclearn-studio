@@ -42,14 +42,15 @@ mclearn-studio/
 - **Step-by-step layout:** Home dashboard → Song → Type & look → Scenes → Voice & words → Finish & post → How to use (`help.html`).
 - **Home:** self-ticking checklist, My projects (open/remove), System check, Problems log with fixes and a copyable report.
 - **Song & lyrics:** drop-zone upload, tap-along lyric timing, tap tempo.
-- **Scenes:** AI keyframes with face lock, 12 styles, 1–4 choices, AI video clips, your own media, camera motion, 6 transitions, beat-snapped cuts, script to scenes.
+- **Scenes:** AI keyframes with face lock, 12 styles, 1–4 choices, AI video clips, your own media, camera motion, 6 transitions, beat-snapped cuts, script to scenes, **screenplay import** (Fountain `.fountain` and Final Draft `.fdx`: INT./EXT. headings become scenes, each character gets their own voice, parentheticals become delivery notes), **shot-list export** (CSV for Sheets / Excel / Numbers).
 - **Voice & words:** 30 AI voices, Make all voices, auto-fit scenes to narration, 5 caption styles incl. word pop, voice-over captions, on-screen text cards.
-- **Look:** 6 color looks, 8 video types (music video, lyric video, TikTok, Reels, Facebook feed, promo, story, visualizer).
+- **Look:** 6 color looks, 9 video types (music video, lyric video, TikTok, Reels, Facebook feed, promo, story, cinematic film, visualizer), 5 shapes incl. **2.39:1 cinema widescreen** (pictures made at 21:9, clips trimmed to fit).
 - **Finish & post:** platform checker (TikTok, Instagram Reels, Facebook Reels, YouTube Shorts, YouTube, X) with Reshape / Trim to fit, cover maker, 1080p/720p recording, captions for every platform incl. YouTube chapters and X length check.
+- **Install & offline:** installs to the iPhone/iPad home screen or Chromebook shelf (`manifest.webmanifest`, icons in `public/icons/`). `public/sw.js` keeps a copy of the studio so it opens with no internet; it is network-first (updates show right away) and never caches AI, storage or project routes.
 - **Safety nets:** undo/redo, plain-language errors, screen kept awake while recording, cost prompts before bulk AI work.
 
 ## Video types (Studio → "What are you making?")
-Full music video · Lyric video · TikTok short (15/30/60 s) · Facebook/Instagram Reel (15–90 s) · Facebook feed post (4:5) · Release promo/ad (auto voice-over script) · Story/short film (narration) · Audio visualizer (square, music-reactive bars).
+Full music video · Lyric video · TikTok short (15/30/60 s) · Facebook/Instagram Reel (15–90 s) · Facebook feed post (4:5) · Release promo/ad (auto voice-over script) · Story/short film (narration) · Cinematic film (2.39:1 widescreen, screenplays) · Audio visualizer (square, music-reactive bars).
 Each sets the shape, length, shot plan, lyric look, hook text and end-card length. Song, lyrics, cast and voice-overs carry over.
 
 **Short-form tools:** hook text (first 3 s), start the song at any time or lyric line, TikTok/Reels safe-zone guides (never recorded), post-caption writer for TikTok / Facebook / Instagram / YouTube Shorts with your fan link.

@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0b0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="McLearn Studio">
 <meta name="robots" content="noindex">
 <title>McLearn Media Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -218,6 +224,11 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <ol class="check" id="checklist"></ol>
       <div class="row"><button class="pri" id="dashNew">Start a new video</button><button id="dashWho">Open "Who Am I"</button><button id="dashHelp" class="ghost">How to use</button></div>
     </section>
+    <section class="card" id="installCard" aria-labelledby="h-install" hidden>
+      <h2 id="h-install">Install the studio</h2>
+      <p class="muted" id="installMsg"></p>
+      <div class="row"><button id="installBtn" class="pri" hidden>Install app</button></div>
+    </section>
     <section class="card" aria-labelledby="h-projs">
       <div class="row" style="justify-content:space-between"><h2 id="h-projs">My projects</h2><button id="projRefresh" class="ghost">Refresh</button></div>
       <div id="projList"><p class="muted">Projects you save to the cloud show here.</p></div>
@@ -290,7 +301,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <label class="f">Project title<input type="text" id="title"></label>
       <div class="grid2">
         <label class="f">Save name (letters, numbers, dashes)<input type="text" id="pid" autocapitalize="off" spellcheck="false"></label>
-        <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option><option value="4:5">4:5 Facebook &amp; Instagram feed</option><option value="1:1">1:1 Square post</option></select></label>
+        <label class="f">Aspect ratio<select id="aspect"><option value="16:9">16:9 YouTube / cinema</option><option value="9:16">9:16 TikTok / Reels / Shorts</option><option value="4:5">4:5 Facebook &amp; Instagram feed</option><option value="1:1">1:1 Square post</option><option value="2.39:1">2.39:1 Cinema widescreen</option></select></label>
       </div>
       <div class="grid2">
         <label class="f">Length (seconds)<input type="number" id="dur" min="5" step="0.01"></label>
@@ -311,7 +322,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     <section class="card" aria-labelledby="h-shots">
       <div class="row" style="justify-content:space-between">
         <h2 id="h-shots"><span class="n">3</span> Scenes</h2>
-        <div class="row"><button id="addShot">+ Scene</button><button id="genAll">Make all missing pictures</button></div>
+        <div class="row"><button id="addShot">+ Scene</button><button id="genAll">Make all missing pictures</button><button id="shotCsv" class="ghost">⬇ Shot list</button></div>
       </div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
@@ -320,6 +331,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     <section class="card" aria-labelledby="h-script">
       <h2 id="h-script"><span class="n">3</span> Script to scenes (stories, films, promos)</h2>
       <p class="muted">Paste a script. Each paragraph becomes a scene with its words ready as a voice-over. To describe the picture separately, start the paragraph with it in square brackets: <code>[Rainy street at night] He walked home alone…</code></p>
+      <p class="muted"><b>Have a screenplay?</b> Import a Fountain (.fountain) or Final Draft (.fdx) file, or paste one. Every <code>INT.</code> or <code>EXT.</code> heading becomes a scene and each character gets their own voice.</p>
+      <div class="row"><label class="btn">Import screenplay<input type="file" id="scriptFile" accept=".fountain,.spmd,.fdx,.txt,text/plain"></label><label class="chk"><input type="checkbox" id="scriptNarrate"> Narrator reads the action lines too</label></div>
       <label class="f">Script<textarea id="scriptText" style="min-height:160px" placeholder="Paragraph one…&#10;&#10;Paragraph two…"></textarea></label>
       <div class="grid2"><label class="f">Narrator voice<select id="scriptVoice"></select></label><label class="f">Delivery<select id="scriptStyle"></select></label></div>
       <div class="row"><button id="scriptBuild" class="pri">Build scenes</button><button id="fitVo">Fit scenes to voice lengths</button></div>
@@ -474,6 +487,7 @@ const TYPES = {
   feed:       { label: "Facebook feed post", note: "4:5 · 15–60 s", aspect: "4:5", lens: [30, 15, 60], lyricMode: "subtitle", slate: 3, hook: true, plan: "short", platform: "facebook" },
   promo:      { label: "Release promo / ad", note: "Voice-over + hook", aspect: "9:16", lens: [15, 30], lyricMode: "off", slate: 4, hook: true, plan: "short", platform: "tiktok", vo: true },
   story:      { label: "Story / short film", note: "Narrated scenes", aspect: "16:9", lens: [180, 60, 600], lyricMode: "off", slate: 6, hook: false, plan: "even", narrate: true },
+  cinema:     { label: "Cinematic film", note: "2.39:1 widescreen · screenplay", aspect: "2.39:1", lens: [180, 60, 600], lyricMode: "off", slate: 6, hook: false, plan: "even", narrate: true },
   visualizer: { label: "Audio visualizer", note: "Music-reactive bars", aspect: "1:1", lens: ["song", 60, 30], lyricMode: "subtitle", slate: 5, hook: false, plan: "even", bars: true },
 };
 const STYLES = [
@@ -505,7 +519,7 @@ const LOOKS = [["natural", "Natural"], ["warm", "Warm film"], ["cool", "Cool nig
 const MOTIONS = [["auto", "Motion: auto"], ["zoomin", "Slow zoom in"], ["zoomout", "Slow zoom out"], ["panleft", "Pan left"], ["panright", "Pan right"], ["still", "Hold still"], ["pulse", "Pulse to the beat"]];
 const TRANS = [["fade", "In: fade from black"], ["cut", "In: hard cut"], ["cross", "In: crossfade"], ["flash", "In: white flash"], ["zoom", "In: zoom punch"], ["slide", "In: slide"]];
 const CAP_STYLES = [["classic", "Classic"], ["pop", "Word pop (TikTok style)"], ["boxed", "Boxed"], ["outline", "Outline"], ["neon", "Neon glow"]];
-const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080] };
+const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "2.39:1": [1920, 804] };
 
 // ---------- Brand (one source of truth from the worker) ----------
 let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/" };
@@ -668,7 +682,7 @@ function fillStartLines() {
 
 // ---------- Voice-overs ----------
 function newVoice(text = "", start = 0, voice = "Charon", stylePreset = "narrator") { return { id: uid(), text, start, voice, stylePreset, style: "", vol: 1, media: null }; }
-$("addVo").onclick = () => { const last = P.voices[P.voices.length - 1]; P.voices.push(newVoice("", last && last.media ? +(last.start + last.media.seconds + 0.3).toFixed(2) : 0)); renderVoices(); save(); };
+$("addVo").onclick = () => { const last = P.voices[P.voices.length - 1]; P.voices.push(newVoice("", last && last.media ? +(last.start + (+last.media.seconds || 0) + 0.3).toFixed(2) : 0)); renderVoices(); save(); };
 function renderVoices() {
   const box = $("vos"); box.replaceChildren();
   if (!P.voices.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No voice-overs yet. Add one for a promo, a story narration or an intro."; box.append(p); renderTimeline(); renderChecklist(); return; }
@@ -691,7 +705,7 @@ function renderVoices() {
     const act = document.createElement("div"); act.className = "row";
     const mk = document.createElement("button"); mk.className = "pri"; mk.textContent = v.media ? "Remake voice" : "Make voice"; mk.onclick = () => makeVoice(v, mk, sum);
     const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.onclick = () => { P.voices.splice(i, 1); renderVoices(); save(); };
-    const sum = document.createElement("span"); sum.className = "status"; sum.textContent = v.media ? `${v.media.seconds.toFixed(1)} s · ends at ${fmt(v.start + v.media.seconds)}` : "";
+    const sum = document.createElement("span"); sum.className = "status"; sum.textContent = v.media ? `${(+v.media.seconds || 0).toFixed(1)} s · ends at ${fmt(v.start + (+v.media.seconds || 0))}` : "";
     act.append(mk, del, sum); parts.push(row2, act);
     if (v.media) { const a = document.createElement("audio"); a.controls = true; a.preload = "none"; a.src = v.media.url; parts.push(a); }
     el.append(...parts.slice(1)); box.append(el);
@@ -944,6 +958,7 @@ function buildPrompt(s) {
   if (s.useCharacter && P.character) p += `. Main character: ${P.character}`;
   const st = styleText(s.style || P.style); if (st) p += `. Style: ${st}`;
   if (P.aspect === "9:16" || P.aspect === "4:5") p += ". Vertical composition; keep the subject in the upper-middle, clear of the bottom fifth";
+  else if (P.aspect === "2.39:1") p += ". Ultra-wide 2.39:1 cinema framing; keep faces and key action in the middle band, nothing important near the top or bottom edge";
   return p;
 }
 async function generate(s, btn) {
@@ -952,7 +967,7 @@ async function generate(s, btn) {
   setStatus(s, video ? "Sending to Omni…" : (s.choices > 1 ? `Making ${s.choices} choices…` : "Making picture…"), "busy");
   try {
     const { status, data } = await api("/generate", { method: "POST", json: {
-      model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect, references: s.refs, variations: video ? 1 : (s.choices || 1),
+      model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect === "2.39:1" ? "21:9" : P.aspect, references: s.refs, variations: video ? 1 : (s.choices || 1),
       faceLock: s.useCharacter || s.refs.length ? true : undefined } });
     if (status === 202) { s.job = data.jobId; save(); setStatus(s, "Video in progress — this takes a minute or two…", "busy"); poll(s); }
     else { s.media = { type: data.type === "video" ? "video" : "image", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null;
@@ -1353,6 +1368,10 @@ async function runSystemCheck() {
   rows.push((window.AudioContext || window.webkitAudioContext) ? ["ok", "Sound mixing", "Song, voice-overs and music lowering all work here."] : ["bad", "Sound mixing", "This browser can't mix sound.", "Update your browser."]);
   let ls = true; try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); } catch { ls = false; }
   rows.push(ls ? ["ok", "Saving on this device", "Your work stays on this device between visits."] : ["warn", "Saving on this device", "This browser won't keep work between visits (private mode?).", "Use Save to cloud often."]);
+  rows.push(inFrame ? ["warn", "Works offline", "Not in this preview.", "The live studio can be installed and opens without internet."]
+    : !("serviceWorker" in navigator) ? ["warn", "Works offline", "This browser can't keep the studio for offline use."]
+    : navigator.serviceWorker.controller ? ["ok", "Works offline", "The studio opens even without internet. Making pictures, clips and voices still needs internet."]
+    : ["warn", "Works offline", "Getting ready.", "Reload the page once while you're online."]);
   box.replaceChildren(...rows.map(([k, title, msg, fix]) => { const r = document.createElement("div"); r.className = "sysrow " + k; const ic = document.createElement("span"); ic.className = "ic"; ic.setAttribute("aria-label", { ok: "OK", warn: "Heads up", bad: "Needs fixing" }[k]);
     const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = title; const m = document.createElement("small"); m.textContent = msg + (fix ? " " + fix : ""); d.append(b, m); r.append(ic, d); return r; }));
   return rows;
@@ -1427,8 +1446,8 @@ const PLATFORMS = [
   { k: "igreels", label: "Instagram Reels", shapes: ["9:16"], max: 1200, soft: 180, best: [15, 45], note: "Reels over 3 min aren't shown to new viewers." },
   { k: "fbreels", label: "Facebook Reels", shapes: ["9:16", "4:5"], max: 0, best: [15, 30], note: "No fixed length limit." },
   { k: "shorts", label: "YouTube Shorts", shapes: ["9:16", "1:1"], max: 180, best: [15, 45], note: "Up to 3 minutes." },
-  { k: "youtube", label: "YouTube", shapes: ["16:9"], max: 900, best: null, note: "15 min until your channel is verified." },
-  { k: "x", label: "X", shapes: ["16:9", "1:1", "9:16", "4:5"], max: 140, best: [6, 60], note: "2 min 20 s on free accounts; longer with Premium." },
+  { k: "youtube", label: "YouTube", shapes: ["16:9", "2.39:1"], max: 900, best: null, note: "15 min until your channel is verified." },
+  { k: "x", label: "X", shapes: ["16:9", "1:1", "9:16", "4:5", "2.39:1"], max: 140, best: [6, 60], note: "2 min 20 s on free accounts; longer with Premium." },
 ];
 function renderPlatforms() {
   const pick = $("platPick"); if (!pick) return;
@@ -1473,7 +1492,7 @@ $("coverTitle").oninput = (e) => { P.coverTitle = e.target.value; save(); };
 $("coverMake").onclick = async () => {
   cleanFrame = true; draw(); cleanFrame = false;
   const W = cv.width, H = cv.height, cw = W > H ? 1280 : W, ch = W > H ? 720 : H, c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d");
-  g.drawImage(cv, 0, 0, cw, ch); draw();
+  const cr = W / H, sr = cw / ch, srcW = cr > sr ? H * sr : W, srcH = cr > sr ? H : W / sr; g.drawImage(cv, (W - srcW) / 2, (H - srcH) / 2, srcW, srcH, 0, 0, cw, ch); draw();
   const gr = g.createLinearGradient(0, ch * .42, 0, ch); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.88)"); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
   const title = ($("coverTitle").value || P.title || "").toUpperCase().trim(), size = Math.round(cw * (W > H ? .085 : .105));
   g.font = `800 ${size}px "Hanken Grotesk",sans-serif`; g.textAlign = "center"; g.lineJoin = "round";
@@ -1508,6 +1527,131 @@ function renderTexts() {
 }
 
 // ---------- Script to scenes (stories, films, promos) ----------
+const rnd2 = (x) => Math.round(x * 100) / 100;
+const estSecs = (txt) => String(txt || "").split(/\s+/).filter(Boolean).length * .42 + .8;
+function scriptType() { // stories keep their widescreen or vertical shape
+  if (!P.typeChosen || !["story", "cinema"].includes(P.type)) { P.type = P.aspect === "2.39:1" ? "cinema" : "story"; P.typeChosen = true; P.aspect = ["9:16", "2.39:1"].includes(P.aspect) ? P.aspect : "16:9"; P.lyricMode = "off"; P.slateSecs = 6; }
+}
+
+// ---------- Screenplays: Fountain (.fountain) and Final Draft (.fdx) ----------
+const SCENE_RE = /^(?:INT\.?\/EXT|INT\/EXT|EXT\/INT|I\/E|INT|EXT|EST)[.\s]/i;
+const TITLE_KEYS = /^(title|credit|authors?|source|draft date|date|contact|copyright|notes|revision)\s*:/i;
+function parseFountain(raw) {
+  const lines = raw.replace(/\r\n?/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\[\[[\s\S]*?\]\]/g, "").split("\n");
+  const meta = {}, scenes = []; let i = 0, cur = null, prevBlank = true, key = "";
+  if (TITLE_KEYS.test(lines[0] || "")) for (; i < lines.length && lines[i].trim(); i++) {
+    const m = lines[i].match(/^([A-Za-z][A-Za-z ]*):\s*(.*)$/);
+    if (m && !/^\s/.test(lines[i])) { key = m[1].toLowerCase(); meta[key] = m[2].trim(); } else if (key) meta[key] = ((meta[key] ? meta[key] + " " : "") + lines[i].trim());
+  }
+  const clean = (x) => x.replace(/^\s*[!~]/, "").replace(/[*_]+/g, "").replace(/\s+/g, " ").trim();
+  const scene = (heading) => { cur = { heading, items: [] }; scenes.push(cur); };
+  for (; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (!t) { prevBlank = true; continue; }
+    if (/^[#=]/.test(t) || /^>.*<$/.test(t)) { prevBlank = false; continue; } // sections, synopses, page breaks, centered text
+    const forced = /^\.[A-Za-z0-9]/.test(t);
+    if (t.length < 120 && ((forced && prevBlank) || SCENE_RE.test(t))) { scene(t.replace(/^\./, "").replace(/\s*#[^#]*#\s*$/, "").trim()); prevBlank = false; continue; }
+    if (/^>/.test(t) || (prevBlank && /^[A-Z0-9 .'-]+TO:$/.test(t)) || /^(FADE (IN|OUT)|FADE TO BLACK|CUT TO BLACK|COLD OPEN|BLACK)[.:]?$/i.test(t)) { prevBlank = false; continue; } // transitions
+    const next = (lines[i + 1] || "").trim(), cue = t.replace(/\s*\^$/, ""), bare = cue.replace(/\([^)]*\)/g, "");
+    if (prevBlank && next && !t.startsWith("!") && (t.startsWith("@") || (/[A-Z]/.test(bare) && !/[a-z]/.test(bare)))) {
+      const who = bare.replace(/^@/, "").trim().toUpperCase(); let j = i + 1, paren = ""; const parts = [];
+      for (; j < lines.length && lines[j].trim(); j++) { const d = lines[j].trim(); if (/^\(.*\)$/.test(d)) { if (!paren) paren = d.slice(1, -1).trim(); } else parts.push(clean(d)); }
+      if (!cur) scene("");
+      if (parts.length) cur.items.push({ k: "say", who, text: parts.join(" "), paren });
+      i = j - 1; prevBlank = false; continue;
+    }
+    if (!cur) scene("");
+    const a = clean(t); if (a) cur.items.push({ k: "act", text: a });
+    prevBlank = false;
+  }
+  const list = scenes.filter((x) => x.heading || x.items.length), lead = list[0];
+  if (lead && !lead.heading && list.length > 1 && !lead.items.some((x) => x.k === "say") && lead.items.map((x) => x.text).join(" ").split(/\s+/).length <= 6) list.shift(); // stray words before the first heading
+  return { title: meta.title ? clean(meta.title) : "", scenes: list };
+}
+const isScreenplay = (txt) => parseFountain(txt).scenes.some((x) => x.heading);
+function fdxToFountain(xml) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror") || !doc.querySelector("FinalDraft")) throw new Error("That Final Draft file couldn't be read. In Final Draft, save it again as .fdx and try once more.");
+  const out = [];
+  doc.querySelectorAll("Content > Paragraph").forEach((p) => {
+    const type = p.getAttribute("Type") || "Action", text = [...p.querySelectorAll("Text")].map((x) => x.textContent).join("").replace(/\s+/g, " ").trim(); if (!text) return;
+    if (type === "Scene Heading") out.push("", "." + text.replace(/^\./, ""), "");
+    else if (type === "Character") out.push("", "@" + text);
+    else if (type === "Dialogue") out.push(text);
+    else if (type === "Parenthetical") out.push(/^\(.*\)$/.test(text) ? text : `(${text})`);
+    else if (type === "Transition") out.push("", "> " + text, "");
+    else out.push("", "!" + text, "");
+  });
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function headingWords(h) {
+  if (!h) return "";
+  const m = h.match(/^(INT\.?\/EXT\.?|INT\/EXT|EXT\/INT|I\/E\.?|INT\.?|EXT\.?|EST\.?)\s*(.*)$/i);
+  const where = m ? ({ INT: "Interior", EXT: "Exterior", EST: "Establishing shot" }[m[1].replace(/\W/g, "").toUpperCase()] || "Interior and exterior") : "";
+  const rest = (m ? m[2] : h).split(/\s+[-–—]+\s+/).map((x) => x.trim().toLowerCase()).filter(Boolean).join(", ");
+  return [where, rest].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase());
+}
+const CAST_VOICES = ["Charon", "Kore", "Puck", "Aoede", "Fenrir", "Leda", "Orus", "Despina", "Algenib", "Zephyr", "Iapetus", "Vindemiatrix", "Umbriel", "Autonoe"];
+function buildScreenplay(play, narrator, styleKey) {
+  const narrate = $("scriptNarrate").checked, cast = new Map(), pool = CAST_VOICES.filter((v) => v !== narrator);
+  const voiceFor = (who) => { if (!cast.has(who)) cast.set(who, pool[cast.size % pool.length]); return cast.get(who); };
+  const shots = [], voices = []; let t0 = 0;
+  play.scenes.slice(0, 200).forEach((sc, i) => {
+    const id = uid(), action = sc.items.filter((x) => x.k === "act").map((x) => x.text).join(" ");
+    let c = t0 + .3, quiet = 0;
+    sc.items.forEach((it) => {
+      if (it.k === "say") { const v = Object.assign(newVoice(it.text.slice(0, 2000), rnd2(c), voiceFor(it.who), "custom"), { sceneId: id, speaker: it.who }); v.style = "natural, believable film dialogue" + (it.paren ? ", " + it.paren : ""); voices.push(v); c += estSecs(it.text) + .25; }
+      else if (narrate) { voices.push(Object.assign(newVoice(it.text.slice(0, 2000), rnd2(c), narrator, styleKey), { sceneId: id, speaker: "NARRATOR" })); c += estSecs(it.text) + .25; }
+      else quiet += it.text.split(/\s+/).length;
+    });
+    const secs = Math.max(4, Math.round((c - t0 + .35 + Math.min(6, quiet * .12)) * 10) / 10);
+    shots.push({ id, title: `${i + 1}. ${sc.heading || "SCENE " + (i + 1)}`.slice(0, 80), start: rnd2(t0), end: rnd2(t0 + secs), prompt: [headingWords(sc.heading), action].filter(Boolean).join(". ").slice(0, 400) || `Scene ${i + 1}`,
+      model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: (P.cast || []).slice(0, 1).map((x) => x.r2Key), media: null, job: null });
+    t0 += secs;
+  });
+  if (!shots.length) return toast("No scenes found in that screenplay");
+  scriptType();
+  if (play.title && (!P.title || /^Untitled/i.test(P.title))) P.title = play.title;
+  P.shots = shots; P.voices = [...P.voices.filter((v) => !v.sceneId), ...voices]; P.duration = rnd2(t0 + (P.slateSecs ?? 6)); shots[shots.length - 1].end = P.duration;
+  bindProject(); save();
+  const names = [...cast].slice(0, 6).map(([w, v]) => `${w} (${v})`).join(", ") + (cast.size > 6 ? ` and ${cast.size - 6} more` : "");
+  $("scriptMsg").textContent = `${shots.length} scenes from your screenplay and ${voices.length} voice lines.` + (cast.size ? ` Voices: ${names}.` : "") + (play.scenes.length > 200 ? " Only the first 200 scenes were used." : "")
+    + " Change any voice in Voice & words, tap Make all voices, then come back and make the scene pictures.";
+}
+$("scriptFile").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return toast("That file is over 5 MB, too big for a screenplay");
+  try {
+    let txt = await f.text();
+    if (/\.fdx$/i.test(f.name) || /<FinalDraft[\s>]/.test(txt.slice(0, 600))) { txt = fdxToFountain(txt); if (!TITLE_KEYS.test(txt)) txt = `Title: ${f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim()}\n\n` + txt; }
+    const play = parseFountain(txt), n = play.scenes.filter((x) => x.heading).length;
+    if (!n) return toast("No INT. or EXT. scene headings found. Paste it as a plain script instead.");
+    $("scriptText").value = txt;
+    const people = new Set(play.scenes.flatMap((x) => x.items.filter((y) => y.k === "say").map((y) => y.who)));
+    $("scriptMsg").textContent = `Screenplay loaded: ${n} scene${n === 1 ? "" : "s"}, ${people.size} speaking character${people.size === 1 ? "" : "s"}. Tap Build scenes.`;
+  } catch (err) { toast(err.message || "Couldn't read that file"); }
+};
+
+// ---------- Shot list (CSV for Sheets, Excel or Numbers) ----------
+function csvCell(v) { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; }
+function shotListCsv() {
+  const lab = (list, v, d) => ((list.find((x) => x[0] === (v || d)) || [])[1] || "").replace(/^(In|Motion): /, ""), off = P.audioStart || 0;
+  const rows = [["Scene", "Title", "Starts", "Ends", "Seconds", "Picture description", "Picture type", "Picture made", "Camera move", "Transition in", "Main character", "Voice-over and dialogue", "Lyrics"]];
+  P.shots.slice().sort((a, b) => a.start - b.start).forEach((x, i) => {
+    const vo = P.voices.filter((v) => v.text && (v.sceneId ? v.sceneId === x.id : v.start >= x.start && v.start < x.end)).sort((a, b) => a.start - b.start)
+      .map((v) => `${v.speaker || (v.sceneId ? "NARRATOR" : "VOICE-OVER")} (${v.voice}): ${v.text}`).join("\n");
+    const ly = P.lyricMode === "off" ? "" : (P.lyrics || []).filter((c) => c.t - off >= x.start && c.t - off < x.end).map((c) => c.line).join("\n");
+    rows.push([i + 1, x.title, fmt(x.start), fmt(x.end), (x.end - x.start).toFixed(1), (x.prompt || "").trim(), (x.model || "").startsWith("gemini-omni") ? "Video clip" : "Picture", x.media ? "Yes" : "No",
+      lab(MOTIONS, x.motion, "auto"), lab(TRANS, x.trans, "fade"), x.useCharacter ? "Yes" : "No", vo, ly]);
+  });
+  return "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+}
+$("shotCsv").onclick = () => {
+  if (!P.shots.length) return toast("Add scenes first");
+  saveBlob(new Blob([shotListCsv()], { type: "text/csv;charset=utf-8" }), `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_shot_list.csv`);
+  toast(`Shot list saved: ${P.shots.length} scenes. Opens in Google Sheets, Excel or Numbers.`);
+};
+
 let scriptArmed = 0;
 $("scriptBuild").onclick = () => {
   const raw = $("scriptText").value.trim(); if (!raw) return toast("Paste a script first");
@@ -1515,6 +1659,7 @@ $("scriptBuild").onclick = () => {
   if (P.shots.some((x) => x.media) && Date.now() - scriptArmed > 4000) { scriptArmed = Date.now(); $("scriptBuild").textContent = "Tap again to replace your scenes"; setTimeout(() => { if (scriptArmed) { scriptArmed = 0; $("scriptBuild").textContent = "Build scenes"; } }, 4000); return; }
   scriptArmed = 0; $("scriptBuild").textContent = "Build scenes"; stop();
   const voice = $("scriptVoice").value, sp = $("scriptStyle").value, shots = [], voices = []; let t0 = 0;
+  if (isScreenplay(raw)) return buildScreenplay(parseFountain(raw), voice, sp);
   list.forEach((para, i) => {
     const m = para.match(/^\[([^\]]+)\]\s*([\s\S]*)$/), visual = m ? m[1].trim() : "", words = (m ? m[2] : para).trim();
     const secs = Math.max(4, Math.round(((words.split(/\s+/).filter(Boolean).length * .42) + .8) * 10) / 10), id = uid();
@@ -1522,15 +1667,15 @@ $("scriptBuild").onclick = () => {
     if (words) voices.push(Object.assign(newVoice(words.slice(0, 2000), Math.round((t0 + .3) * 100) / 100, voice, sp), { sceneId: id }));
     t0 += secs;
   });
-  if (!P.typeChosen || P.type !== "story") { P.type = "story"; P.typeChosen = true; P.aspect = P.aspect === "9:16" ? "9:16" : "16:9"; P.lyricMode = "off"; P.slateSecs = 6; }
+  scriptType();
   P.shots = shots; P.voices = [...P.voices.filter((v) => !v.sceneId), ...voices]; P.duration = Math.round((t0 + (P.slateSecs ?? 6)) * 100) / 100; shots[shots.length - 1].end = P.duration;
   bindProject(); save(); $("scriptMsg").textContent = `${shots.length} scenes and ${voices.length} narration lines ready. Next: Voice & words → Make all voices, then come back and Generate the scene pictures.`;
 };
 function fitScenesToVoices(quiet) {
   if (!P.voices.some((v) => v.sceneId)) { if (!quiet) toast("Build scenes from a script first"); return; }
   const sh = P.shots.slice().sort((a, b) => a.start - b.start), slate = P.slateSecs ?? 6, prevExt = sh.length && Math.abs(sh[sh.length - 1].end - P.duration) < .01 ? slate : 0; let t0 = 0;
-  sh.forEach((x, i) => { const v = P.voices.find((y) => y.sceneId === x.id); let len = x.end - x.start - (i === sh.length - 1 ? prevExt : 0);
-    if (v && v.media && v.media.seconds) { len = Math.max(3, Math.round((v.media.seconds + .9) * 100) / 100); v.start = Math.round((t0 + .3) * 100) / 100; }
+  sh.forEach((x, i) => { const vs = P.voices.filter((y) => y.sceneId === x.id).sort((a, b) => a.start - b.start); let len = x.end - x.start - (i === sh.length - 1 ? prevExt : 0);
+    if (vs.some((v) => v.media && v.media.seconds)) { let c = t0 + .3; vs.forEach((v) => { v.start = Math.round(c * 100) / 100; c += ((v.media && v.media.seconds) || estSecs(v.text)) + .25; }); len = Math.max(3, Math.round((c - t0 + .35) * 100) / 100); }
     x.start = Math.round(t0 * 100) / 100; x.end = Math.round((t0 + len) * 100) / 100; t0 = x.end; });
   P.duration = Math.round((t0 + slate) * 100) / 100; if (sh.length) sh[sh.length - 1].end = P.duration;
   renderShots(); renderVoices(); retime(); save(); if (!quiet) toast("Scenes stretched to fit each voice");
@@ -1608,6 +1753,29 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- Boot ----------
 bindProject();
+// ---------- Install on this device + offline ----------
+const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
+const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
+let installEvt = null;
+if ("serviceWorker" in navigator && !inFrame && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("controllerchange", () => runSystemCheck());
+}
+function renderInstall() {
+  const card = $("installCard"); if (inFrame || standalone()) { card.hidden = true; return; }
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), after = " It opens in its own window, even without internet. Making new pictures, clips and voices still needs internet.";
+  card.hidden = false; $("installBtn").hidden = !installEvt;
+  $("installMsg").textContent = installEvt ? "Put the studio on your home screen or Chromebook shelf." + after
+    : ios ? "On iPhone or iPad: tap the Share button, then Add to Home Screen." + after
+    : "In Chrome, tap the install icon in the address bar, or find Install in the ⋮ menu." + after;
+}
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; renderInstall(); });
+window.addEventListener("appinstalled", () => { installEvt = null; renderInstall(); toast("Installed. Open McLearn Studio from your home screen or shelf."); });
+$("installBtn").onclick = async () => { if (!installEvt) return; const e = installEvt; installEvt = null; e.prompt(); try { await e.userChoice; } catch {} renderInstall(); };
+window.addEventListener("offline", () => { toast("You're offline. Your work keeps saving on this device. Pictures, clips and voices wait until you're back online."); setConn("bad", "Offline"); });
+window.addEventListener("online", () => { toast("Back online"); if (!token) setConn("", "Not connected"); runSystemCheck(); });
+renderInstall();
+
 requestAnimationFrame(frame);
 renderProblems(); paintUndo();
 let startStep = "home"; try { startStep = localStorage.getItem("mclearn.studio.step") || "home"; } catch {}
