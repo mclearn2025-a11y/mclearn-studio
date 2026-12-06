@@ -60,6 +60,7 @@ export default {
       if (url.pathname === "/assist" && request.method === "POST") return await assist(env, await readJson(request), cors);
       if (url.pathname === "/translate" && request.method === "POST") return await translate(env, await readJson(request), cors);
       if (url.pathname === "/focus" && request.method === "POST") return await focusPoints(env, await readJson(request), cors);
+      if (url.pathname === "/highlights" && request.method === "POST") return await highlights(env, await readJson(request), cors);
 
       if (url.pathname === "/health" && request.method === "GET") {
         return json(
@@ -1067,6 +1068,59 @@ Lines (JSON array): ${JSON.stringify(lines)}`;
   if (!got || got.length !== lines.length) return json({ error: "The translation came back incomplete. Try again." }, 502, cors);
   await charge(env, "assist");
   return json({ ok: true, to, language: LANGS[to], lines: got }, 200, cors);
+}
+
+// Make shorts: from the timed words of a video, pick up to 3 moments that stand on their own. One AI edit.
+async function highlights(env, body, cors) {
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const dur = +body.duration, L = [15, 30, 60].includes(+body.length) ? +body.length : 30;
+  if (!(dur > 0 && dur <= 7200)) return json({ error: "The video's length didn't come through. Try again." }, 400, cors);
+  const num2 = (v) => Math.round(Math.min(dur, Math.max(0, +v || 0)) * 100) / 100;
+  const cues = (Array.isArray(body.cues) ? body.cues : []).slice(0, 600).map((c) => ({ a: num2(c && c.a), b: num2(c && c.b), text: cleanText(c && c.text, 200) })).filter((c) => c.text && c.b > c.a);
+  if (!cues.length) return json({ error: "Add lyrics, voice-overs or auto-captions first, so AI knows what's said" }, 400, cors);
+  const scenes = (Array.isArray(body.scenes) ? body.scenes : []).slice(0, 80).map((x) => ({ a: num2(x && x.a), b: num2(x && x.b), title: cleanText(x && x.title, 60) }));
+  const deny = await allowance(env, "assist");
+  if (deny) return json(deny, 429, cors);
+  const prompt = `You are a short-form video editor for TikTok, Instagram Reels and YouTube Shorts. From this ${cleanText(body.kind, 20) || "video"}'s timed words, pick up to 3 moments that each work as a stand-alone short of about ${L} seconds (between ${Math.round(L * .6)} and ${Math.round(L * 1.3)} seconds).
+Rules:
+- Each moment starts where a line starts and ends where a line ends, so no one is cut off mid-sentence.
+- The first 3 seconds should hook a viewer who is scrolling; the moment must make sense without the rest of the video.
+- For songs, favor the chorus or the most memorable lines. For talking videos, favor a complete point, story or punchline.
+- Moments must not overlap. Best moment first. Fewer than 3 is fine if the video doesn't have more good ones.
+- For each: start and end in seconds (video time), an on-screen hook title of at most 8 words, and one short sentence on why it works.
+Video title: ${cleanText(body.title, 120)}
+Video length: ${dur} seconds
+Scenes: ${JSON.stringify(scenes)}
+Timed words (a = start, b = end, in seconds): ${JSON.stringify(cues)}`;
+  let data, lastErr;
+  for (const model of LISTEN_MODELS) {
+    const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.3,
+        responseSchema: { type: "OBJECT", properties: { clips: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, end: { type: "NUMBER" }, title: { type: "STRING" }, why: { type: "STRING" } }, required: ["start", "end", "title", "why"] } } }, required: ["clips"] } } }),
+    });
+    data = await resp.json().catch(() => ({}));
+    if (resp.ok) { lastErr = null; break; }
+    lastErr = data.error || data;
+    if (resp.status !== 404) break;
+  }
+  if (lastErr) return json({ error: "Gemini couldn't look for moments right now. Try again in a minute.", details: lastErr }, 502, cors);
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let out; try { out = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()); } catch { out = null; }
+  if (!out || !Array.isArray(out.clips)) return json({ error: "The AI's answer couldn't be read. Try again." }, 502, cors);
+  // keep only sensible, in-range, non-overlapping picks of roughly the asked length
+  const clips = [];
+  for (const c of out.clips) {
+    const ra = +(c && c.start), rb = +(c && c.end);
+    if (!Number.isFinite(ra) || !Number.isFinite(rb) || ra < -0.5 || rb > dur + 0.5) continue; // outside the video: the AI misread it
+    const a = num2(ra), b = num2(rb), len = b - a;
+    if (!(len >= L * .5 && len <= L * 1.6) || clips.some((x) => a < x.end && b > x.start)) continue;
+    clips.push({ start: a, end: b, title: cleanText(c.title, 60) || "Short", why: cleanText(c.why, 160) });
+    if (clips.length === 3) break;
+  }
+  if (clips.length) await charge(env, "assist"); // nothing usable: no charge
+  return json({ ok: true, clips }, 200, cors);
 }
 
 // Smart reframe: where is the main subject in each picture? Up to 12 small frames per call; one AI edit.

@@ -3,7 +3,7 @@
 // the saved copy of the studio opens instead. AI, storage and project routes are never cached.
 const CACHE = "mclearn-studio-v4";
 const SHELL = ["./", "./help.html", "./terms.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
-const SKIP = /^\/(generate|voice|upload|jobs|project|projects|health|presets|brand|media|auth|me|admin|transcribe|assist|translate|focus)(\/|$)/;
+const SKIP = /^\/(generate|voice|upload|jobs|project|projects|health|presets|brand|media|auth|me|admin|transcribe|assist|translate|focus|highlights)(\/|$)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)

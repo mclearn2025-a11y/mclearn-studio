@@ -67,6 +67,9 @@ main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid
 .muted{color:var(--muted);font-size:.8rem}
 h3.sub{font-size:.9rem;margin:14px 0 4px}
 details.framing{border-top:1px solid var(--line);padding-top:6px}details.framing summary{cursor:pointer;font-size:.82rem;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.mixmeter{flex:0 0 64px;height:8px;border-radius:99px;background:#0f0c0b;border:1px solid var(--line);overflow:hidden}.mixmeter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s linear}
+.mixmeter[data-level=hot] i{background:var(--warn)}
+.shortlist{display:flex;flex-direction:column;gap:8px}.shortpick{border:1px solid var(--line);border-radius:var(--r1);padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--panel2)}.shortpick small{color:var(--muted)}
 .trwrap{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.trline{font-size:.82rem;color:var(--soft);min-height:36px!important;padding:6px 10px!important}
 input[type=color]{width:100%;min-height:44px;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:4px}
 .logoprev{height:44px;max-width:120px;object-fit:contain;border-radius:6px;background:var(--panel2,#1c1714);padding:4px}
@@ -229,6 +232,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <span class="tc" id="tCur">0:00</span>
         <input type="range" id="scrub" min="0" max="199" step="0.05" value="0" aria-label="Timeline">
         <span class="tc" id="tDur">3:19</span>
+        <div class="mixmeter" id="mixMeter" role="meter" aria-label="Sound level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48" title="Sound level. Yellow means the studio is holding back the loudest moments so your video never distorts."><i></i></div>
       </div>
       <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Timeline: tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tlbeats" id="tlBeats" hidden></div><div class="tlr" id="tlScenes" style="top:4px"></div><div class="tlr" id="tlLyrics" style="top:26px"></div><div class="tlr" id="tlVoices" style="top:48px"></div><div class="tlp" id="tlPlay"></div></div>
       <div class="tlkey"><span><i style="background:#8a3a1a"></i>Scenes</span><span><i style="background:var(--soft)"></i>Lyrics</span><span><i style="background:#2d5a3c"></i>Voices</span><span id="tlBeatKey" hidden><i style="background:repeating-linear-gradient(90deg,#f3e2d2 0 1px,transparent 1px 3px)"></i>Beats</span></div>
@@ -395,6 +399,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       </div>
       <div class="row"><label class="btn pri">+ Add my clips &amp; photos<input type="file" id="clipsIn" accept="video/*,image/*" multiple></label><button id="splitBtn">✂ Split at playhead</button><span class="muted" id="clipsMsg" role="status">Pick several at once. They go on the timeline in order, with their own sound.</span></div>
       <div class="row"><button id="pauseBtn">🔇 Remove pauses</button><select id="pauseLen" style="width:auto" aria-label="How tight to cut"><option value=".6">Natural cuts</option><option value=".35">Tight cuts (fast-paced)</option></select><span class="muted" id="pauseMsg" role="status">Cuts the quiet gaps out of your talking clips. Undo puts them back.</span></div>
+      <label class="chk"><input type="checkbox" id="clearVoice"> 🎙 Clear voice for talking clips: cuts low rumble (wind, air conditioning, handling noise), adds clarity, and evens out loud and soft words</label>
       <div class="row"><button id="frameAllBtn">🎯 Auto-frame all scenes</button><span class="muted" id="frameMsg" role="status">Keeps faces in the shot when a clip's shape doesn't match your video. One AI edit per 12 scenes.</span></div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
@@ -467,6 +472,14 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="plat" id="platPick"></div>
       <div class="fit" id="platFit"></div>
       <p class="note">Limits as of December 2026. Platforms change them often; if an upload is refused, check the app's own limit.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-shorts">
+      <h2 id="h-shorts"><span class="n">5</span> ✂ Make shorts from this video</h2>
+      <p class="muted">AI reads what's said or sung (captions, voice-overs or lyrics) and picks the moments that work on their own as a short. Uses one AI edit.</p>
+      <div class="row"><select id="shortLen" style="width:auto" aria-label="Short length"><option value="15">About 15 seconds</option><option value="30" selected>About 30 seconds</option><option value="60">About 60 seconds</option></select><button id="shortBtn" class="pri">Find the best moments</button></div>
+      <p class="muted" id="shortMsg" role="status"></p>
+      <div id="shortList" class="shortlist"></div>
     </section>
 
     <section class="card" aria-labelledby="h-cover">
@@ -900,6 +913,7 @@ function fixProject(raw) {
     if (L.kind === "media") Object.assign(out, { media: media(L.media, ["image", "video"]), w: num(L.w, d.w, .05, 1.2), key: { ...d.key, ...(L.key && typeof L.key === "object" ? L.key : {}) }, clipIn: num(L.clipIn, 0, 0), vol: num(L.vol, 1, 0, 1.5) });
     return out; });
   P2.captions = arr(o.captions).map((c) => ({ ...c, id: str(c.id) || uid(), t: num(c.t, 0, 0), d: num(c.d, 1, .1, 30), line: str(c.line), ...(c.sub !== undefined ? { sub: str(c.sub) } : {}) })).filter((c) => c.line.trim());
+  P2.clearVoice = o.clearVoice === true;
   P2.subLang = /^[a-z]{2}(-[A-Z]{2})?$/.test(str(o.subLang)) ? o.subLang : ""; P2.subShow = o.subShow === "only" ? "only" : "both";
   return P2;
 }
@@ -914,6 +928,7 @@ let saveT, saveWarned = false; function save() { clearTimeout(saveT); saveT = se
     scheduleCloud(); renderChecklist(); renderTimeline(); commitHistory(); }, 300); }
 
 function bindProject() {
+  $("clearVoice").checked = !!P.clearVoice; routeClips();
   $("title").value = P.title; $("pid").value = P.projectId; $("aspect").value = P.aspect;
   $("dur").value = P.duration; $("bpm").value = P.bpm; $("character").value = P.character || "";
   $("lyrics").value = lyricsToText(P.lyrics);
@@ -980,8 +995,11 @@ function shotPlan(ty, D) {
   const count = ty.plan === "acts" ? 5 : Math.max(3, Math.min(12, Math.round(D / 20)));
   return Array.from({ length: count }, (_, i) => ({ a: (D * i) / count, b: (D * (i + 1)) / count, title: ty.plan === "acts" ? `ACT ${["I","II","III","IV","V"][i]}` : `SCENE ${i + 1}`, prompt: "" }));
 }
+// The platform each kind of video is usually made for (used until the creator picks platforms themselves).
+function autoTarget(type) { return { tiktok: "tiktok", reel: "igreels", feed: "fbreels", promo: "tiktok", music: "youtube", lyric: "youtube", story: "youtube", visualizer: "shorts" }[type]; }
 function applyType(k, len) {
   const ty = TYPES[k]; stop();
+  if (P.targets && P.targets.length === 1 && P.targets[0] === autoTarget(P.type) && autoTarget(k)) P.targets = [autoTarget(k)]; // still the automatic pick: follow the new type
   const D = len === "song" ? (songLen() || 180) : len;
   if (len === "song" && !songLen()) toast("Load the song so the video matches its exact length");
   const old = P.shots.slice().sort((a, b) => a.start - b.start);
@@ -1618,18 +1636,46 @@ function frame(now) {
     if (t >= P.duration) { t = P.duration; stop(); if (rec && rec.state === "recording") rec.stop(); }
     $("scrub").value = t; $("tCur").textContent = fmt(t);
   }
-  markActive(); syncLayers(); draw();
+  if (shortStopAt && playing && t >= shortStopAt) { stop(); shortStopAt = 0; }
+  markActive(); syncLayers(); draw(); if (playing) paintMeter();
   if (recCv && rec && rec.state === "recording") recCv.getContext("2d").drawImage(cv, 0, 0, recCv.width, recCv.height);
   requestAnimationFrame(frame);
 }
-let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, clipBus = null, analyser = null, freq = null;
+let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, clipBus = null, analyser = null, freq = null, master = null, meter = null, meterBuf = null, voiceFx = null;
 function audioGraph() {
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC();
     if (actx.createMediaStreamDestination) recDest = actx.createMediaStreamDestination();
     musicGain = actx.createGain(); voBus = actx.createGain(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .75; freq = new Uint8Array(analyser.frequencyBinCount);
-    clipBus = actx.createGain(); musicGain.connect(analyser); [musicGain, voBus, clipBus].forEach((n) => { n.connect(actx.destination); if (recDest) n.connect(recDest); }); }
+    clipBus = actx.createGain(); musicGain.connect(analyser);
+    // Everything meets at one master with a safety limiter, so loud moments never distort the saved video.
+    master = actx.createGain(); const lim = actx.createDynamicsCompressor();
+    lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0; lim.release.value = .15;
+    // …then a soft ceiling: anything still above about -3 dB is rounded off smoothly, never past -1 dB (drum hits included).
+    const pre = actx.createGain(), ceil = actx.createWaveShaper(), n = 4097, curve = new Float32Array(n), knee = .7, top = .89;
+    for (let i = 0; i < n; i++) { const a = (i / (n - 1) * 2 - 1) * 2, m = Math.abs(a); curve[i] = Math.sign(a) * (m <= knee ? m : knee + (top - knee) * Math.tanh((m - knee) / (top - knee))); }
+    pre.gain.value = .5; ceil.curve = curve; ceil.oversample = "4x"; // the shaper reads -1..1, so halve first: the curve covers twice full scale
+    master.connect(lim); lim.connect(pre); pre.connect(ceil); ceil.connect(actx.destination); if (recDest) ceil.connect(recDest);
+    meter = actx.createAnalyser(); meter.fftSize = 2048; meterBuf = new Float32Array(meter.fftSize); ceil.connect(meter);
+    // Clear voice for talking clips: cut rumble below 90 Hz, a touch of speech clarity, and even out the loudness.
+    const hp = actx.createBiquadFilter(), hp2 = actx.createBiquadFilter(), pres = actx.createBiquadFilter(), comp = actx.createDynamicsCompressor();
+    // two high-pass stages: a steep rumble cut that leaves voices alone
+    [hp, hp2].forEach((f) => { f.type = "highpass"; f.frequency.value = 90; f.Q.value = .7; }); hp.connect(hp2);
+    pres.type = "peaking"; pres.frequency.value = 3200; pres.Q.value = 1; pres.gain.value = 3;
+    comp.threshold.value = -26; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = .01; comp.release.value = .2;
+    hp2.connect(pres); pres.connect(comp); comp.connect(master); voiceFx = hp;
+    [musicGain, voBus].forEach((n) => n.connect(master)); routeClips(); }
   if (actx.state === "suspended") actx.resume();
   if (!srcNode && au.src) { try { srcNode = actx.createMediaElementSource(au); srcNode.connect(musicGain); } catch {} }
+}
+function routeClips() { if (!clipBus) return; try { clipBus.disconnect(); } catch {} clipBus.connect(P.clearVoice ? voiceFx : master); }
+// Mix level meter: the loudest moment of the last frame, after the limiter.
+let peakHold = 0;
+function paintMeter() {
+  const el = $("mixMeter"); if (!el || !meter) return; meter.getFloatTimeDomainData(meterBuf);
+  let pk = 0; for (let i = 0; i < meterBuf.length; i++) { const v = Math.abs(meterBuf[i]); if (v > pk) pk = v; }
+  peakHold = Math.max(pk, peakHold * .93); const db = 20 * Math.log10(peakHold + 1e-6), w = Math.max(0, Math.min(100, (db + 48) / 48 * 100));
+  el.firstChild.style.width = w + "%"; el.dataset.level = db > -3 ? "hot" : "good"; el.dataset.peak = pk.toFixed(3);
+  el.setAttribute("aria-valuenow", Math.round(db));
 }
 // Voice-overs: decoded once, scheduled on the audio clock so they stay in sync (and record with the video).
 const voBuffers = new Map(); let voSources = [];
@@ -1656,12 +1702,17 @@ function clipSound(el, s) {
   if (!actx || !clipBus || !el || el.tagName !== "VIDEO") return;
   let g = clipNodes.get(el);
   if (!g) { try { const src = actx.createMediaElementSource(el); g = actx.createGain(); g.gain.value = 0; src.connect(g); g.connect(clipBus); clipNodes.set(el, g); el.muted = false; } catch { return; } }
-  g.gain.setTargetAtTime(s && s.sound ? Math.max(0, Math.min(1.5, s.vol ?? 1)) : 0, actx.currentTime, .04);
+  const on = !!(s && s.sound) && !clipPastEnd(s); g._on = on;
+  g.gain.setTargetAtTime(on ? Math.max(0, Math.min(1.5, s.vol ?? 1)) : 0, actx.currentTime, .04);
 }
-const clipTalking = () => { const s = shotAt(t); return !!(s && s.sound && (s.vol ?? 1) > 0 && s.media && s.media.type === "video"); };
+// Past a clip's real end (a scene longer than its clip, often under the end card) the picture may loop, but the sound must not replay.
+function clipPastEnd(s) { const v = s && s.media && s.media.type === "video" ? mediaEl(s.media) : null; return !!(v && v.duration && (s.clipIn || 0) + (t - s.start) >= v.duration - .05); }
+const clipTalking = () => { const s = shotAt(t); return !!(s && s.sound && (s.vol ?? 1) > 0 && s.media && s.media.type === "video" && !clipPastEnd(s)); };
 function duckTick() {
   if (!musicGain) return; const speaking = P.duck !== false && (P.voices.some((v) => v.media && t >= v.start && t < v.start + (v.media.seconds || 0)) || clipTalking());
   musicGain.gain.setTargetAtTime(speaking ? 0.28 : 1, actx.currentTime, 0.12);
+  const s = shotAt(t), g = activeVid && s ? clipNodes.get(activeVid) : null;
+  if (g) { const on = !!s.sound && !clipPastEnd(s); if (g._on !== on) { g._on = on; g.gain.setTargetAtTime(on ? Math.max(0, Math.min(1.5, s.vol ?? 1)) : 0, actx.currentTime, .04); } }
 }
 async function play() {
   audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause"; markActive(true);
@@ -1905,7 +1956,7 @@ const PLATFORMS = [
 ];
 function renderPlatforms() {
   const pick = $("platPick"); if (!pick) return;
-  if (!P.targets || !P.targets.length) P.targets = [{ tiktok: "tiktok", reel: "igreels", feed: "fbreels", promo: "tiktok", music: "youtube", lyric: "youtube", story: "youtube", visualizer: "shorts" }[P.type] || "tiktok"];
+  if (!P.targets || !P.targets.length) P.targets = [autoTarget(P.type) || "tiktok"];
   if (!pick.children.length) PLATFORMS.forEach((pl) => { const l = document.createElement("label"); l.className = "chk"; const i = document.createElement("input"); i.type = "checkbox"; i.value = pl.k;
     i.onchange = () => { P.targets = PLATFORMS.filter((x) => pick.querySelector(`input[value="${x.k}"]`).checked).map((x) => x.k); save(); renderPlatforms(); }; l.append(i, document.createTextNode(pl.label)); pick.append(l); });
   pick.querySelectorAll("input").forEach((i) => { i.checked = P.targets.includes(i.value); });
@@ -2582,7 +2633,13 @@ const tooBigToStore = (m) => /too big|over \d+ MB|storage is full|not connected|
 $("clipsIn").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; addClips(files); };
 async function addClips(list) {
   const files = list.slice(0, 40); if (!files.length) return;
-  if (P.shots.length === 1 && !P.shots[0].media && !(P.shots[0].prompt || "").trim()) P.shots = [];
+  // No pictures or clips yet: the type's empty scene plan steps aside so your clips start the video at 0:00.
+  // Scenes where you typed your own picture idea stay, back to back, ahead of the clips.
+  if (!P.shots.some((x) => x.media || x.job)) {
+    const planned = new Set(["", ...shotPlan({ plan: "short" }, 30).map((o) => o.prompt)]); let at = 0;
+    P.shots = P.shots.slice().sort((a, b) => a.start - b.start).filter((x) => !planned.has((x.prompt || "").trim()))
+      .map((x) => { const len = x.end - x.start; x.start = rnd2(at); at += len; x.end = rnd2(at); return x; });
+  }
   let t0 = P.shots.length ? Math.max(...P.shots.map((x) => x.end)) : 0, added = 0, local = 0;
   for (const [i, f] of files.entries()) {
     $("clipsMsg").textContent = `Adding ${i + 1} of ${files.length}: ${f.name}…`;
@@ -2633,6 +2690,64 @@ async function takeShared() {
   toast(`Got ${files.length} file${files.length === 1 ? "" : "s"} from your share`);
   if (songs.length) { go("song"); await handleSong(songs[0]); }
   if (media.length) { go("scenes"); await addClips(media); }
+}
+
+// ---------- Make shorts: AI picks stand-alone moments; one tap turns a moment into its own project ----------
+let shortStopAt = 0, shortPicks = [];
+function trimProject(src, a, b) {
+  const Q = JSON.parse(JSON.stringify(src)), len = rnd2(b - a), slate = $("slateOn").checked ? Math.max(0, Q.slateSecs ?? 6) : 0;
+  const inW = (s0, e0) => e0 > a + .05 && s0 < b - .05;
+  Q.shots = Q.shots.filter((x) => inW(x.start, x.end)).sort((x, y) => x.start - y.start).map((x) => {
+    const s0 = Math.max(x.start, a), y = { ...x, start: rnd2(s0 - a), end: rnd2(Math.min(x.end, b) - a), job: null };
+    if (x.media && x.media.type === "video") y.clipIn = rnd2((x.clipIn || 0) + (s0 - x.start)); return y; });
+  if (!Q.shots.length) Q.shots = blank().shots; Q.shots[0].start = 0; Q.shots[Q.shots.length - 1].end = rnd2(len + slate);
+  Q.captions = (Q.captions || []).filter((c) => inW(c.t, c.t + c.d)).map((c) => { const t0 = Math.max(c.t, a); return { ...c, t: rnd2(t0 - a), d: rnd2(Math.min(c.t + c.d, b) - t0) }; }).filter((c) => c.d >= .15);
+  Q.voices = (Q.voices || []).filter((v) => v.start >= a - .05 && v.start < b - .3).map((v) => ({ ...v, start: rnd2(Math.max(0, v.start - a)) }));
+  ["layers", "texts"].forEach((k) => { Q[k] = (Q[k] || []).filter((L) => inW(L.start, L.end)).map((L) => ({ ...L, start: rnd2(Math.max(0, L.start - a)), end: rnd2(Math.min(L.end, b) - a) })); });
+  Q.audioStart = rnd2((Q.audioStart || 0) + a); // lyrics and beats stay on the song's own clock
+  Q.duration = rnd2(len + slate); return Q;
+}
+function renderShorts() {
+  const box = $("shortList"); box.replaceChildren(...shortPicks.map((c, k) => {
+    const d = document.createElement("div"); d.className = "shortpick"; const h = document.createElement("b"); h.textContent = c.title;
+    const m = document.createElement("small"); m.textContent = `${fmt(c.start)} – ${fmt(c.end)} · ${Math.round(c.end - c.start)} s · ${c.why}`;
+    const r = document.createElement("div"); r.className = "row";
+    const w = document.createElement("button"); w.textContent = "▶ Watch"; w.onclick = () => { stop(); seek(c.start); shortStopAt = c.end; play(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
+    const mk = document.createElement("button"); mk.className = "pri"; mk.textContent = "Make this short"; mk.onclick = () => makeShort(c, k, mk);
+    r.append(w, mk); d.append(h, m, r); return d; }));
+}
+$("shortBtn").onclick = async () => {
+  if (!token) return toast("Sign in to make shorts. It uses one AI edit.");
+  const slate = $("slateOn").checked ? Math.max(0, P.slateSecs ?? 6) : 0, body = Math.max(0, P.duration - slate), L = +$("shortLen").value;
+  const cues = captionCues().filter((c) => c.a < body).slice(0, 600).map((c) => ({ a: rnd2(c.a), b: rnd2(Math.min(c.b, body)), text: c.text.replace(/\n/g, " / ").slice(0, 200) }));
+  if (!cues.length) return toast("Add lyrics, voice-overs or auto-captions first, so AI knows what's said");
+  if (body < L * .8) return toast(`This video is already ${Math.round(body)} seconds. Try a shorter length.`);
+  const btn = $("shortBtn"); btn.disabled = true; $("shortMsg").textContent = "AI is watching for the best moments…"; shortPicks = []; renderShorts();
+  try {
+    const scenes = P.shots.slice().sort((x, y) => x.start - y.start).slice(0, 80).map((x) => ({ a: rnd2(x.start), b: rnd2(Math.min(x.end, body)), title: x.title.slice(0, 60) }));
+    const { data } = await api("/highlights", { method: "POST", json: { duration: rnd2(body), length: L, kind: P.type, title: P.title.slice(0, 120), cues, scenes } });
+    // snap each pick to whole lines so nobody gets cut off mid-word
+    shortPicks = data.clips.map((c) => { const st = cues.filter((q) => q.a <= c.start + .3).pop(), en = cues.find((q) => q.b >= c.end - .3);
+      return { ...c, start: st ? Math.max(0, st.a - .15) : c.start, end: en ? Math.min(body, en.b + .3) : c.end }; }).map((c) => ({ ...c, start: rnd2(c.start), end: rnd2(c.end) })).filter((c) => c.end - c.start >= 3);
+    renderShorts(); refreshAllowance();
+    $("shortMsg").textContent = shortPicks.length ? `${shortPicks.length} moment${shortPicks.length === 1 ? "" : "s"} found. Tap ▶ Watch to check one, then Make this short.` : "AI didn't find a moment that works on its own. Try another length.";
+  } catch (e) { $("shortMsg").textContent = e.message; } finally { btn.disabled = false; }
+};
+async function makeShort(c, k, btn) {
+  btn.disabled = true; stop();
+  try {
+    // keep the full-length video safe in the cloud first (after any backup already on its way)
+    for (let i = 0; i < 60 && cloudBusy; i++) await new Promise((r) => setTimeout(r, 250));
+    const kept = await pushCloud({ quiet: true });
+    if (!kept) { $("shortMsg").textContent = "Couldn't back up your full video to the cloud, so the short wasn't made. Check your connection and try again."; return; }
+    const longId = P.projectId, longTitle = P.title, Q = trimProject(P, c.start, c.end);
+    Q.projectId = `${longId}`.slice(0, 44) + "-short" + (k + 1) + "-" + uid().replace(/[^\w]/g, "").slice(0, 4); Q.title = `${c.title}`.slice(0, 80) || `${longTitle} (Short ${k + 1})`;
+    if (!Q.hook) Q.hook = c.title.slice(0, 60);
+    P = fixProject(Q); selLayer = null; bindProject(); save(); seek(0); pushCloud({ quiet: true }).then(() => loadProjects()); // the short shows in My projects right away
+    shortPicks = []; renderShorts();
+    $("shortMsg").textContent = `Made "${P.title}" (${Math.round(c.end - c.start)} s). Your full video "${longTitle}" is safe in Home → My projects.` + (P.aspect !== "9:16" ? " Tip: in Where are you posting, Reshape to 9:16, then 🎯 Auto-frame in Scenes." : "");
+    toast("Short made: now editing the short");
+  } catch (e) { $("shortMsg").textContent = e.message; } finally { btn.disabled = false; }
 }
 
 // ---------- Smart reframe: AI finds the main subject so cropping keeps it in the shot ----------
@@ -2695,7 +2810,7 @@ function findPauses(buf, from, to, minGap) {
   return cuts;
 }
 // Cut the given clip-time stretches out of scene s; everything after moves up so nothing drifts.
-function cutScene(s, cuts) {
+function cutScene(s, cuts, clipLen = Infinity) {
   const cin = s.clipIn || 0, oldEnd = s.end, removed = cuts.reduce((x, c) => x + c[1] - c[0], 0);
   const gone = (c) => cuts.reduce((x, [p, q]) => x + (c >= q ? q - p : c > p ? c - p : 0), 0);
   const mapT = (T) => (T <= s.start ? T : T >= oldEnd - 1e-6 ? rnd2(T - removed) : rnd2(T - gone(cin + (T - s.start))));
@@ -2708,7 +2823,7 @@ function cutScene(s, cuts) {
   const clipEnd = cin + (oldEnd - s.start); if (clipEnd - at > .05) keep.push([at, clipEnd]);
   const base = s.title.replace(/\s\(\d+\)$/, ""), pieces = []; let tl = s.start;
   keep.forEach(([p, q], k) => { const x = k ? JSON.parse(JSON.stringify(s)) : s;
-    if (k) { x.id = uid(); x.job = null; x.trans = "cut"; x.title = `${base} (${k + 1})`; if (s.media.local) x.media = s.media; P.shots.push(x); }
+    if (k) { x.id = uid(); x.job = null; x.trans = "cut"; x.title = p >= clipLen - .05 ? `${base} (end)` : `${base} (${k + 1})`; if (s.media.local) x.media = s.media; P.shots.push(x); }
     x.start = rnd2(tl); tl += q - p; x.end = rnd2(tl); x.clipIn = rnd2(p); pieces.push(x); });
   pieces[pieces.length - 1].end = rnd2(oldEnd - removed);
   const home = (T) => (pieces.find((x) => T >= x.start && T < x.end) || pieces[0]).id;
@@ -2717,6 +2832,7 @@ function cutScene(s, cuts) {
   P.duration = rnd2(Math.max(1, P.duration - removed));
   return removed;
 }
+$("clearVoice").onchange = (e) => { P.clearVoice = e.target.checked; routeClips(); save(); toast(P.clearVoice ? "Clear voice is on for your clips" : "Clear voice is off"); };
 $("pauseBtn").onclick = async () => {
   const list = P.shots.filter((x) => x.media && x.media.type === "video" && x.sound).sort((a, b) => a.start - b.start);
   if (!list.length) return toast("Add your own clips with their sound on in Step 3 first");
@@ -2730,7 +2846,7 @@ $("pauseBtn").onclick = async () => {
       const cin = s.clipIn || 0, len = s.end - s.start, cuts = findPauses(buf, cin, Math.min(cin + len, buf.duration), minGap);
       const removed = cuts.reduce((x, c) => x + c[1] - c[0], 0);
       if (!cuts.length || len - removed < .5) continue;
-      total += cutScene(s, cuts); cutN += cuts.length;
+      total += cutScene(s, cuts, buf.duration); cutN += cuts.length;
     }
   } finally { btn.disabled = false; }
   if (cutN) { save(); renderShots(); renderCaps(); renderVoices(); renderLayers(); renderTexts(); retime(); seek(0); }
@@ -2756,18 +2872,21 @@ $("autoCaps").onclick = async () => {
   const clips = P.shots.filter((x) => x.media && x.media.type === "video" && x.sound);
   if (!clips.length) return toast(P.voices.length ? "Voice-overs already show as captions. Add clips with sound to caption them." : "Add your own clips (with sound on) in Step 3 first");
   const stored = clips.filter((x) => x.media.r2Key); if (!stored.length) return toast("These clips are only on this device. Sign in and add them again so AI can listen to them.");
-  const btn = $("autoCaps"); btn.disabled = true; let n = 0, made = 0;
+  const btn = $("autoCaps"); btn.disabled = true; let n = 0, made = 0; const heard = new Map(), files = new Set(stored.map((x) => x.media.r2Key)).size;
   try {
     for (const s of stored) {
-      $("autoCapsMsg").textContent = `Listening to ${s.title} (${++n} of ${stored.length})…`;
-      const { data } = await api("/transcribe", { method: "POST", json: { r2Key: s.media.r2Key, mode: "captions" } }).catch((e) => { if (/No speech/.test(e.message)) return { data: { lines: [] } }; throw e; });
+      // a clip cut into pieces (Split, Remove pauses) is listened to once and shared, so it uses one caption, not one per piece
+      let data = heard.get(s.media.r2Key);
+      if (!data) { $("autoCapsMsg").textContent = `Listening to ${s.title} (${++n} of ${files})…`;
+        ({ data } = await api("/transcribe", { method: "POST", json: { r2Key: s.media.r2Key, mode: "captions" } }).catch((e) => { if (/No speech/.test(e.message)) return { data: { lines: [] } }; throw e; }));
+        heard.set(s.media.r2Key, data); }
       const cin = s.clipIn || 0, len = s.end - s.start;
       const cues = data.lines.filter((l) => l.end > cin && l.start < cin + len).map((l) => {
         const a = Math.max(s.start, s.start + l.start - cin), b = Math.min(s.end, s.start + l.end - cin);
         return { id: uid(), sceneId: s.id, t: rnd2(a), d: rnd2(Math.max(.3, b - a)), line: l.text }; });
       P.captions = [...(P.captions || []).filter((c) => c.sceneId !== s.id), ...cues].sort((x, y) => x.t - y.t); made += cues.length;
     }
-    save(); renderCaps(); $("autoCapsMsg").textContent = `${made} captions made from ${stored.length} clip${stored.length === 1 ? "" : "s"}. Press ▶ Play to check; fix any word below.` + (clips.length > stored.length ? ` ${clips.length - stored.length} clip(s) only on this device were skipped.` : "");
+    save(); renderCaps(); $("autoCapsMsg").textContent = `${made} captions made from ${files} clip${files === 1 ? "" : "s"}. Press ▶ Play to check; fix any word below.` + (clips.length > stored.length ? ` ${clips.length - stored.length} clip(s) only on this device were skipped.` : "");
   } catch (e) { save(); renderCaps(); $("autoCapsMsg").textContent = e.message; } finally { btn.disabled = false; refreshAllowance(); }
 };
 $("capsOn").onchange = (e) => { P.capsOn = e.target.checked; save(); };

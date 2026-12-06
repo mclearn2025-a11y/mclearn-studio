@@ -56,6 +56,12 @@ mclearn-studio/
 - **Type to edit (`/assist`):** plain requests become whitelisted edit steps (scenes, timing, looks, captions, text, stickers, layers, voice lines, post caption), applied as one Undo step; never spends on AI media. Creator allowance `CREATOR_DAILY_ASSISTS` (30).
 - **Install & offline:** installs to the iPhone/iPad home screen or Chromebook shelf (`manifest.webmanifest`, icons in `public/icons/`). `public/sw.js` keeps a copy of the studio so it opens with no internet; it is network-first (updates show right away) and never caches AI, storage or project routes.
 - **Safety nets:** undo/redo, plain-language errors, screen kept awake while recording, cost prompts before bulk AI work.
+- **Five-round audit (December 2026), added along the way:**
+  - *Round 1:* every saved project is repaired on load (`fixProject`), security headers (`public/_headers`), share sheet, `.srt` captions file, posting reminder (`.ics`), copy caption.
+  - *Round 2:* cloud auto-backup with a two-device guard (`baseUpdatedAt`, 409 + "Open the newer copy / Keep mine"), save-failure warning, recording pauses when you leave the app, beat finder (tempo + first beat from the song).
+  - *Round 3:* safe body reading on every route (`readJson`), no internal errors shown, clip jobs private to whoever started them (`job_owners`), **Remove pauses** (on-device silence cutting with everything rippled), **Translate** captions and lyrics (`/translate`, 17 languages, separate translated `.srt`), arrow-key layer nudging and position sliders, beat lines on the timeline.
+  - *Round 4:* **Smart reframe** (per-scene focus point + `/focus` AI subject finding, 12 scenes per AI edit), **Share to McLearn Studio** from the Chromebook/Android share menu (`share_target`), sign-in fallback for iOS before 15.4, verified offline use.
+  - *Round 5:* master **safety limiter** + soft ceiling (recordings never distort), **sound level meter**, **Clear voice** for talking clips (rumble cut, clarity, leveling), **Make shorts** (`/highlights`: AI picks stand-alone moments; one tap trims a new project and backs up the full one first), clips no longer replay their sound past their end, clips start the video when the scene plan is untouched, posting platform follows the type, Auto-captions listen once per clip even when it's cut into pieces.
 
 ## Video types (Studio → "What are you making?")
 Full music video · Lyric video · TikTok short (15/30/60 s) · Facebook/Instagram Reel (15–90 s) · Facebook feed post (4:5) · Release promo/ad (auto voice-over script) · Story/short film (narration) · Cinematic film (2.39:1 widescreen, screenplays) · Audio visualizer (square, music-reactive bars).
@@ -81,7 +87,11 @@ Each sets the shape, length, shot plan, lyric look, hook text and end-card lengt
 | GET /jobs/:id | yes | Checks a video; saves finished clip to storage |
 | POST /upload?kind=cast\|audio\|keyframe\|clip\|voice | yes | Raw file → storage (50 MB R2 / 25 MB KV) |
 | POST /voice | yes | `{text, voice, style}` → WAV voice-over |
-| GET/POST /project, GET /projects | yes | Cloud sync |
+| GET/POST /project, GET /projects | yes | Cloud sync (`baseUpdatedAt` guards two-device overwrites: 409 when the cloud copy is newer; `force` to keep yours) |
+| POST /translate | yes | `{to, kind, lines[]}` → the same number of lines in that language (one AI edit) |
+| POST /focus | yes | `{frames:[{data, mime}]}` (up to 12) → main-subject focus points for reframing (one AI edit) |
+| POST /highlights | yes | `{duration, length, cues[], scenes[]}` → up to 3 stand-alone short moments (one AI edit; free if none usable) |
+| POST /share-target | no | Share-menu fallback before the offline helper is installed (redirects with a tip) |
 | GET /presets/who-am-i | yes | Who Am I template |
 | GET /brand | no | Label & contact info |
 | GET /media/... | no | Stored images/clips/audio (random names) |
@@ -89,6 +99,9 @@ Each sets the shape, length, shot plan, lyric look, hook text and end-card lengt
 Models: `gemini-3.1-flash-image`, `gemini-3.1-flash-lite-image`, `gemini-omni-1.1-flash`, `gemini-omni-flash-preview`. AI video is 16:9 or 9:16 only.
 
 ## Honest limits
-- Tested with stand-ins for Google and Cloudflare (27 API checks + 18 browser checks, Chrome desktop and iPhone-size screen). The first real AI video will confirm whether Google accepts background mode; if not, the app waits for the clip instead — both paths are built.
+- Tested with stand-ins for Google and Cloudflare: about 800 automatic checks across 35 suites (Chrome desktop and iPhone-size screen), 600 hostile server requests, and real recordings measured with ffmpeg (limiter, Clear voice, clip sound). Real AI quality (translation, framing, short picks) can only be confirmed with your Gemini key.
+- Frame-rate on real phones can't be measured on the test machine (no graphics chip); the app's own drawing code was profiled and isn't the bottleneck. Check playback smoothness on your iPhone and Chromebook.
+- Share to McLearn Studio works on Chromebook and Android once installed; iPhone/iPad don't allow web apps in the share menu.
+- Clear voice is a sound filter (rumble cut, clarity, leveling), not AI noise removal. The first real AI video will confirm whether Google accepts background mode; if not, the app waits for the clip instead — both paths are built.
 - Recording runs in real time (a 3:19 song takes 3:19). iPhone/iPad save MP4; Chromebook saves MP4 or WebM depending on Chrome version.
 - Google charges for each keyframe and clip on your Gemini key; the daily video limit caps clip spending.
