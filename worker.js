@@ -386,6 +386,9 @@ async function serveMedia(env, key, request, cors) {
   const headers = new Headers(cors);
   headers.set("Content-Type", m.type);
   headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  headers.set("X-Content-Type-Options", "nosniff"); // never let a browser treat a stored file as a page
+  headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+  headers.set("Cross-Origin-Resource-Policy", "cross-origin");
   headers.set("Accept-Ranges", "bytes");
   headers.set("ETag", m.etag);
 
@@ -1096,6 +1099,7 @@ function bytesToB64(bytes) {
 function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", ...extra },
+    // private answers (accounts, projects) are never stored by browsers or proxies; /brand sets its own cache time
+    headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", ...extra },
   });
 }

@@ -74,7 +74,6 @@ input[type=color]{width:100%;min-height:44px;background:#0f0c0b;border:1px solid
 .crow .lims{display:flex;flex-wrap:wrap;gap:6px}.crow .lims input{width:72px}
 .caplist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
 .caprow{display:flex;gap:6px;align-items:center}.caprow input[type=text]{flex:1}.caprow .tm{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem;min-width:42px}
-@media (max-width:560px){.shot .head{flex-wrap:wrap}.shot .head input[type=text]{flex:1 1 100%}}
 input[type=range],input[type=checkbox]{accent-color:var(--brand-btn,#b8552e)}
 .ask{display:flex;gap:8px;margin-top:10px}.ask input{flex:1}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -188,6 +187,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}
 .txi{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:8px}
 footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:560px){.shot .head{flex-wrap:wrap}.shot .head input[type=text]{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -232,6 +232,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row">
         <button id="recBtn" class="rec">● Record video</button>
         <a id="saveLink" class="btn" hidden>⬇ Save video</a>
+        <button id="shareBtn" hidden>📤 Share to an app</button>
         <label class="chk"><input type="checkbox" id="lyrOn" checked> Lyrics</label>
         <label class="chk"><input type="checkbox" id="slateOn" checked> End card</label>
         <label class="chk"><input type="checkbox" id="safeOn"> TikTok/Reels safe zones</label>
@@ -470,6 +471,9 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option><option value="youtubelong">YouTube video (with chapters)</option><option value="x">X</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
       <textarea id="caption" style="min-height:140px" aria-label="Post caption"></textarea>
       <span class="muted" id="capCount"></span>
+      <div class="row"><button id="capCopy">Copy caption</button><button id="srtBtn">⬇ Captions file (.srt)</button><button id="remindBtn" aria-expanded="false">📅 Remind me to post</button></div>
+      <div class="row" id="remindBox" hidden><label class="f" style="flex:1 1 220px">When will you post?<input type="datetime-local" id="remindAt"></label><button id="remindMake" class="pri">Add to my calendar</button></div>
+      <p class="note">The captions file holds every caption, lyric line and voice-over line with its time. Upload it with your video on YouTube or Facebook so captions can be turned on or off, translated and searched.</p>
       <p class="note">TikTok and Facebook ask creators to label realistic AI-made visuals. Switch on the platform's AI-generated label when you post.</p>
     </section>
     </div>
@@ -535,8 +539,8 @@ const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.
 const EXPLAIN = [
   [/sign-in ended/i, "You've been signed out.", "Tap Sign in and enter your email and password."],
   [/daily video limit/i, "You've used today's AI video limit.", "It resets at midnight Central. You can raise DAILY_VIDEO_LIMIT in wrangler.toml."],
-  [/token was rejected|unauthorized/i, "Your studio password (access token) didn't match.", "Tap Settings and paste the STUDIO_ACCESS_TOKEN you set in Cloudflare."],
-  [/access token first/i, "You're not connected to your studio yet.", "Tap Settings and paste your access token."],
+  [/token was rejected|unauthorized/i, "Your sign-in didn't work.", "Tap Sign in. Creators: your email and password. Studio owner: the STUDIO_ACCESS_TOKEN you set in Cloudflare."],
+  [/access token first/i, "You're not signed in yet.", "Tap Sign in at the top. Creators use their email and password; the studio owner uses the access token."],
   [/API key not valid|API_KEY_INVALID|PERMISSION_DENIED|GEMINI_API_KEY secret is not set/i, "The Google AI key isn't working.", "Make a key at aistudio.google.com, put it in Cloudflare → Settings → Variables and Secrets as GEMINI_API_KEY, then redeploy."],
   [/RESOURCE_EXHAUSTED|quota|rate.?limit|\(429\)/i, "Google's AI usage limit was reached.", "Wait a few minutes, or check your plan and billing at aistudio.google.com."],
   [/SAFETY|blocked|PROHIBITED|IMAGE_SAFETY|RECITATION/i, "Google declined this request.", "Reword the prompt: no real celebrity names, brand logos or graphic detail."],
@@ -616,6 +620,17 @@ const MOTIONS = [["auto", "Motion: auto"], ["zoomin", "Slow zoom in"], ["zoomout
 const TRANS = [["fade", "In: fade from black"], ["cut", "In: hard cut"], ["cross", "In: crossfade"], ["flash", "In: white flash"], ["zoom", "In: zoom punch"], ["slide", "In: slide"]];
 const CAP_STYLES = [["classic", "Classic"], ["pop", "Word pop (TikTok style)"], ["boxed", "Boxed"], ["outline", "Outline"], ["neon", "Neon glow"]];
 const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "2.39:1": [1920, 804] };
+const STICKERS = [["subscribe", "SUBSCRIBE"], ["follow", "FOLLOW"], ["linkinbio", "LINK IN BIO"], ["outnow", "OUT NOW"], ["new", "NEW"], ["live", "● LIVE"],
+  ["savedate", "SAVE THE DATE"], ["swipe", "SWIPE UP"], ["arrow", "➜ Arrow"], ["ring", "◯ Circle it"], ["star", "★ Star"], ["heart", "♥ Heart"],
+  ["e:🔥", "🔥"], ["e:🙏", "🙏"], ["e:🎵", "🎵"], ["e:💯", "💯"], ["e:😂", "😂"], ["e:❤️", "❤️"], ["e:👀", "👀"], ["e:✨", "✨"], ["e:🎉", "🎉"], ["e:👏", "👏"]];
+const PILL = { subscribe: "▶ SUBSCRIBE", follow: "+ FOLLOW", linkinbio: "LINK IN BIO", outnow: "OUT NOW", new: "NEW", live: "● LIVE", savedate: "SAVE THE DATE", swipe: "SWIPE UP ↑" };
+const FONTS = [["clean", "Clean"], ["bold", "Bold caps"], ["serif", "Classic serif"], ["mono", "Typewriter"], ["hand", "Handwritten"]];
+const FONT_CSS = { clean: ["700", '"Hanken Grotesk",system-ui,sans-serif'], bold: ["800", '"Hanken Grotesk",system-ui,sans-serif'], serif: ["700", "Fraunces,Georgia,serif"],
+  mono: ["700", "ui-monospace,Menlo,Consolas,monospace"], hand: ["700", '"Segoe Print","Bradley Hand","Comic Sans MS",cursive'] };
+const ANIMS = [["pop", "Pop in"], ["fade", "Fade in"], ["slide", "Slide up"], ["pulse", "Pop + pulse"], ["none", "No motion"]];
+const SHAPES = [["round", "Rounded"], ["rect", "Square corners"], ["circle", "Circle"]];
+const SPOTS = [["", "Move to…"], ["tl", "Top left"], ["tc", "Top"], ["tr", "Top right"], ["cc", "Center"], ["bl", "Bottom left"], ["bc", "Bottom"], ["br", "Bottom right"]];
+const MODELS = [["gemini-3.1-flash-image", "AI picture"], ["gemini-omni-1.1-flash", "AI video clip (Omni)"]];
 
 // ---------- Brand (one source of truth from the worker) ----------
 let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/",
@@ -835,7 +850,43 @@ const blank = () => ({
   type: "music", typeChosen: false, targets: [], quality: "1080", texts: [], layers: [], style: "cinematic", look: "natural", capStyle: "classic", capPos: "bottom", voCaps: true, beatPhase: 0, hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
   shots: [{ id: uid(), title: "SCENE 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
-let P = Object.assign(blank(), load() || {});
+// Repairs any saved project (old versions, cut-off saves, hand edits) so it can never crash the studio.
+function fixProject(raw) {
+  const b = blank(), o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, P2 = Object.assign(blank(), o); // b stays clean: it holds the defaults
+  const num = (v, d, lo = -Infinity, hi = Infinity) => { const n = typeof v === "number" ? v : parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const str = (v, d = "") => (typeof v === "string" ? v : v == null ? d : String(v));
+  const arr = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object" && !Array.isArray(x)) : []);
+  const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+  const media = (m, types) => (m && typeof m === "object" && typeof m.url === "string" && m.url && (!types || types.includes(m.type)) ? m : null);
+  P2.title = str(o.title).trim() || b.title; P2.projectId = str(o.projectId).replace(/[^\w-]/g, "").slice(0, 60) || b.projectId;
+  P2.aspect = ASPECTS[o.aspect] ? o.aspect : "16:9"; P2.duration = num(o.duration, b.duration, 1, 36000); P2.bpm = num(o.bpm, 90, 30, 300);
+  P2.audioStart = num(o.audioStart, 0, 0, 36000); P2.slateSecs = num(o.slateSecs, 6, 0, 30); P2.beatPhase = num(o.beatPhase, 0, -10, 10);
+  P2.type = TYPES[o.type] ? o.type : "music"; P2.look = oneOf(o.look, LOOKS.map((x) => x[0]), "natural"); P2.style = oneOf(o.style, STYLES.map((x) => x[0]), "cinematic");
+  P2.capStyle = oneOf(o.capStyle, CAP_STYLES.map((x) => x[0]), "classic"); P2.capPos = oneOf(o.capPos, ["bottom", "middle", "top"], "bottom"); P2.lyricMode = oneOf(o.lyricMode, ["subtitle", "big", "off"], "subtitle");
+  ["character", "hook", "caption", "platform", "quality"].forEach((k) => { P2[k] = str(o[k], b[k]); });
+  P2.targets = Array.isArray(o.targets) ? o.targets.filter((x) => typeof x === "string") : [];
+  P2.audio = o.audio && typeof o.audio === "object" && (o.audio.url || o.audio.name) ? o.audio : null;
+  P2.cast = arr(o.cast).filter((c) => typeof c.url === "string" && c.url).map((c) => ({ ...c, name: str(c.name, "Cast"), r2Key: str(c.r2Key) }));
+  P2.lyrics = arr(o.lyrics).map((c) => ({ ...c, t: num(c.t, 0, 0), d: num(c.d, 2, .1, 60), line: str(c.line), sub: str(c.sub) })).filter((c) => c.line.trim());
+  P2.shots = arr(o.shots).map((x, i) => { const st = num(x.start, 0, 0); return { ...x, id: str(x.id) || uid(), title: str(x.title) || `SCENE ${i + 1}`, start: st, end: Math.max(st + .1, num(x.end, st + 4, 0)),
+    prompt: str(x.prompt), model: MODELS.some((m) => m[0] === x.model) ? x.model : "gemini-3.1-flash-image", refs: Array.isArray(x.refs) ? x.refs.filter((k) => typeof k === "string") : [],
+    media: media(x.media, ["image", "video"]), useCharacter: !!x.useCharacter, job: typeof x.job === "string" ? x.job : null, vol: num(x.vol, 1, 0, 1.5), clipIn: num(x.clipIn, 0, 0) }; });
+  if (!P2.shots.length) P2.shots = [{ ...b.shots[0], end: P2.duration }];
+  P2.voices = arr(o.voices).map((v) => { const m = v.media && typeof v.media === "object" && typeof v.media.url === "string" ? { ...v.media, seconds: num(v.media.seconds, 0, 0) } : null;
+    return { ...v, id: str(v.id) || uid(), text: str(v.text), start: num(v.start, 0, 0), voice: str(v.voice) || "Charon", stylePreset: str(v.stylePreset) || "narrator", style: str(v.style), vol: num(v.vol, 1, 0, 2), media: m }; });
+  P2.texts = arr(o.texts).map((x) => { const st = num(x.start, 0, 0); return { ...x, id: str(x.id) || uid(), text: str(x.text), start: st, end: Math.max(st + .3, num(x.end, st + 3, 0)), pos: oneOf(x.pos, ["top", "middle", "bottom"], "middle"), size: oneOf(x.size, ["large", "small"], "large") }; });
+  P2.layers = arr(o.layers).filter((L) => ["media", "text", "sticker"].includes(L.kind)).map((L) => { const st = num(L.start, 0, 0), d = newLayerShape(L.kind, {}, P2.aspect);
+    const out = { ...d, ...L, id: str(L.id) || uid(), start: st, end: Math.max(st + .3, num(L.end, st + 3, 0)), x: num(L.x, d.x, 0, 1), y: num(L.y, d.y, 0, 1), opacity: num(L.opacity, 1, .05, 1), rot: num(L.rot, 0, -45, 45),
+      anim: ANIMS.some((a) => a[0] === L.anim) ? L.anim : "pop" };
+    if (L.kind === "text") Object.assign(out, { text: str(L.text, "Text"), size: num(L.size, d.size, .015, .3), font: FONT_CSS[L.font] ? L.font : "bold" });
+    if (L.kind === "sticker") Object.assign(out, { sticker: STICKERS.some((x) => x[0] === L.sticker) ? L.sticker : "subscribe", size: num(L.size, d.size, .04, .9) });
+    if (L.kind === "media") Object.assign(out, { media: media(L.media, ["image", "video"]), w: num(L.w, d.w, .05, 1.2), key: { ...d.key, ...(L.key && typeof L.key === "object" ? L.key : {}) }, clipIn: num(L.clipIn, 0, 0), vol: num(L.vol, 1, 0, 1.5) });
+    return out; });
+  P2.captions = arr(o.captions).map((c) => ({ ...c, id: str(c.id) || uid(), t: num(c.t, 0, 0), d: num(c.d, 1, .1, 30), line: str(c.line) })).filter((c) => c.line.trim());
+  return P2;
+}
+let P = fixProject(load());
+try { store.set(LS.proj, JSON.stringify(P)); } catch {} // keep the repaired copy
 P.shots.forEach((x) => { if (x.media && x.media.local) { x.media = null; x.lostLocal = true; } });
 (P.layers || []).forEach((x) => { if (x.media && x.media.local) x.media = null; });
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
@@ -1061,7 +1112,7 @@ $("pushBtn").onclick = async () => {
 };
 $("pullBtn").onclick = () => { go("home", "h-projs"); loadProjects(); toast("Pick a project from My projects"); };
 async function openProject(id) {
-  try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = Object.assign(blank(), data.payload); bindProject(); save();
+  try { const { data } = await api("/project?id=" + encodeURIComponent(id.trim())); stop(); P = fixProject(data.payload); bindProject(); save();
     toast(`Opened "${P.title}" (saved ${new Date(data.updatedAt).toLocaleString()})`); resumeJobs(); go("scenes"); } catch (e) { toast(e.message); }
 }
 
@@ -1148,7 +1199,6 @@ function renderCast() {
 }
 
 // ---------- Shots ----------
-const MODELS = [["gemini-3.1-flash-image", "AI picture"], ["gemini-omni-1.1-flash", "AI video clip (Omni)"]];
 function renderShots() {
   const box = $("shots"); box.replaceChildren();
   P.shots.sort((a, b) => a.start - b.start);
@@ -1515,8 +1565,14 @@ function audioGraph() {
 // Voice-overs: decoded once, scheduled on the audio clock so they stay in sync (and record with the video).
 const voBuffers = new Map(); let voSources = [];
 async function loadVoBuffers() {
+  const lost = [];
   for (const v of P.voices) { if (!v.media || voBuffers.has(v.media.url)) continue;
-    try { const ab = await (await fetch(v.media.url)).arrayBuffer(); voBuffers.set(v.media.url, await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))); } catch { voBuffers.set(v.media.url, null); } }
+    try {
+      const r = await fetch(v.media.url); if (!r.ok) throw new Error("missing");
+      const ab = await r.arrayBuffer();
+      voBuffers.set(v.media.url, await new Promise((res, rej) => { const pr = actx.decodeAudioData(ab, res, rej); if (pr && pr.catch) pr.catch(rej); })); // newer browsers also reject the promise
+    } catch { voBuffers.set(v.media.url, null); lost.push(v); } }
+  if (lost.length) toast(`${lost.length === 1 ? "A voice-over" : lost.length + " voice-overs"} couldn't be loaded ("${lost[0].text.slice(0, 30)}…"). Open Step 4 and tap Make on ${lost.length === 1 ? "it" : "them"} again.`);
 }
 function scheduleVoices() {
   stopVoices(); if (!actx) return;
@@ -1578,10 +1634,11 @@ $("recBtn").onclick = () => {
     const name = `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_${P.aspect.replace(":", "x")}.${ext}`;
     lastBlob = blob; lastName = name;
     const a = $("saveLink"); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
-    $("recMsg").textContent = `Recorded ${(blob.size / 1048576).toFixed(1)} MB (${ext.toUpperCase()}). Tap Save video.`;
+    $("shareBtn").hidden = !canShareVideo();
+    $("recMsg").textContent = `Recorded ${(blob.size / 1048576).toFixed(1)} MB (${ext.toUpperCase()}). Tap Save video` + ($("shareBtn").hidden ? "." : ", or Share to an app to post it straight to TikTok, Instagram, YouTube and more.");
   };
   keepAwake(true);
-  rec.start(1000); $("recBtn").classList.add("on"); $("recBtn").textContent = "■ Stop recording"; $("aspect").disabled = true; $("saveLink").hidden = true;
+  rec.start(1000); $("recBtn").classList.add("on"); $("recBtn").textContent = "■ Stop recording"; $("aspect").disabled = true; $("saveLink").hidden = true; $("shareBtn").hidden = true;
   $("recMsg").textContent = "Recording in real time — keep this screen open until the song ends.";
   play();
 };
@@ -1668,8 +1725,8 @@ $("projRefresh").onclick = loadProjects;
 async function runSystemCheck() {
   const box = $("sysList"); const rows = [];
   const h = token ? await health(true) : null;
-  rows.push(!token ? ["bad", "Studio connection", "Not connected yet.", "Tap Settings and paste your STUDIO_ACCESS_TOKEN."]
-    : h ? ["ok", "Studio connection", "Connected to your studio."] : ["bad", "Studio connection", "Can't reach the studio, or the password didn't match.", "Tap Settings and check your token. If the app isn't live yet, see How to use → Going live."]);
+  rows.push(!token ? ["bad", "Studio connection", "Not signed in yet.", "Tap Sign in at the top."]
+    : h ? ["ok", "Studio connection", "Connected to your studio."] : ["bad", "Studio connection", "Can't reach the studio, or the password didn't match.", "Tap Sign in and check your details. If the app isn't live yet, see How to use → Going live."]);
   if (h) {
     const st = String(h.storage);
     rows.push(st === "ready" ? ["ok", "Media storage", "R2 storage is on: room for big files."] : st.startsWith("ready") ? ["warn", "Media storage", "Backup storage is on: files up to 25 MB.", "Turn on R2 in Cloudflare for bigger files. Old files keep working."] : ["bad", "Media storage", "Not connected.", "Check the storage settings in Cloudflare."]);
@@ -1800,6 +1857,51 @@ async function saveBlob(blob, name) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Download started");
 }
 
+// ---------- Share, captions file, posting reminder ----------
+async function shareVideo() {
+  if (!lastBlob) return toast("Record your video first");
+  const file = new File([lastBlob], lastName, { type: lastBlob.type || "video/mp4" }), text = (P.caption || "").trim();
+  if (text) { try { await navigator.clipboard.writeText(text); } catch {} }
+  try { await navigator.share({ files: [file], title: P.title || "My video" }); toast(text ? "Shared. Your caption is copied: paste it in the app." : "Shared"); }
+  catch (e) { if (e && e.name !== "AbortError") toast("Sharing didn't open here. Tap Save video, then post it from your photos or files."); }
+}
+$("shareBtn").onclick = shareVideo;
+function canShareVideo() { try { return !!(lastBlob && navigator.canShare && navigator.canShare({ files: [new File([lastBlob], lastName || "video.mp4", { type: lastBlob.type || "video/mp4" })] })); } catch { return false; } }
+$("capCopy").onclick = async () => { const tx = $("caption").value.trim(); if (!tx) return toast("Make a caption first (pick the platform above)");
+  try { await navigator.clipboard.writeText(tx); toast("Caption copied"); } catch { $("caption").select(); toast("Select the caption and copy it"); } };
+// Captions file: clip captions, voice-over lines and lyrics, on the video's own clock.
+function captionCues() {
+  const cues = [], off = P.audioStart || 0, end = P.duration;
+  (P.captions || []).forEach((c) => cues.push({ a: c.t, b: c.t + c.d, text: c.line }));
+  P.voices.forEach((v) => { if (!v.text || !v.media || !v.media.seconds) return;
+    const words = v.text.replace(/\s+/g, " ").trim().split(" "), per = v.media.seconds / words.length;
+    for (let i = 0; i < words.length; i += 7) cues.push({ a: v.start + i * per, b: v.start + Math.min(words.length, i + 7) * per, text: words.slice(i, i + 7).join(" ") }); });
+  if (P.lyricMode !== "off") (P.lyrics || []).forEach((c) => cues.push({ a: c.t - off, b: c.t - off + c.d, text: c.line + (c.sub ? "\n" + c.sub : "") }));
+  return cues.map((c) => ({ ...c, a: Math.max(0, c.a), b: Math.min(end, c.b) })).filter((c) => c.text && c.b - c.a > .05).sort((x, y) => x.a - y.a);
+}
+const srtTime = (s) => { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`; };
+function buildSrt() { return captionCues().map((c, i) => `${i + 1}\n${srtTime(c.a)} --> ${srtTime(c.b)}\n${c.text}\n`).join("\n"); }
+$("srtBtn").onclick = () => { const srt = buildSrt(); if (!srt) return toast("No captions yet: add lyrics, voice-overs or auto-captions first");
+  saveBlob(new Blob([srt], { type: "application/x-subrip" }), `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}.srt`); };
+// Posting reminder: a calendar event file that iPhone, iPad, Google and Outlook calendars all open.
+$("remindBtn").onclick = () => { const box = $("remindBox"); box.hidden = !box.hidden; $("remindBtn").setAttribute("aria-expanded", String(!box.hidden));
+  if (!$("remindAt").value) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); $("remindAt").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } };
+const icsText = (x) => String(x || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsFold = (line) => { const out = []; let rest = line; while (rest.length > 74) { out.push(rest.slice(0, 74)); rest = " " + rest.slice(74); } out.push(rest); return out.join("\r\n"); };
+function buildIcs(when) {
+  const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), start = new Date(when), end = new Date(start.getTime() + 30 * 60000);
+  const plat = $("capPlat").selectedOptions[0] ? $("capPlat").selectedOptions[0].textContent : "your platforms";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//McLearn Media//Studio//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:${uid()}-${Date.now()}@mclearn-studio`, `DTSTAMP:${z(new Date())}`,
+    `DTSTART:${z(start)}`, `DTEND:${z(end)}`, icsFold(`SUMMARY:${icsText(`Post "${P.title || "my video"}" on ${plat}`)}`),
+    icsFold(`DESCRIPTION:${icsText(`Your video and caption are ready in McLearn Media Studio.\n\n${(P.caption || "").slice(0, 900)}`)}`),
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Time to post your video", "TRIGGER:-PT15M", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+$("remindMake").onclick = () => { const v = $("remindAt").value; if (!v) return toast("Pick a day and time"); const when = new Date(v);
+  if (!(when.getTime() > Date.now())) return toast("Pick a time in the future");
+  saveBlob(new Blob([buildIcs(when)], { type: "text/calendar" }), `Post_${(P.title || "video").replace(/[^\w]+/g, "_").slice(0, 40)}.ics`);
+  $("remindBox").hidden = true; $("remindBtn").setAttribute("aria-expanded", "false"); toast("Open the downloaded file to add the reminder to your calendar"); };
+
 // ---------- Cover / thumbnail maker ----------
 let coverBlob = null;
 $("coverTitle").oninput = (e) => { P.coverTitle = e.target.value; save(); };
@@ -1841,20 +1943,10 @@ function renderTexts() {
 }
 
 // ---------- Layers: photos, clips, text and stickers on top of the scenes (Mclearn code book) ----------
-const STICKERS = [["subscribe", "SUBSCRIBE"], ["follow", "FOLLOW"], ["linkinbio", "LINK IN BIO"], ["outnow", "OUT NOW"], ["new", "NEW"], ["live", "● LIVE"],
-  ["savedate", "SAVE THE DATE"], ["swipe", "SWIPE UP"], ["arrow", "➜ Arrow"], ["ring", "◯ Circle it"], ["star", "★ Star"], ["heart", "♥ Heart"],
-  ["e:🔥", "🔥"], ["e:🙏", "🙏"], ["e:🎵", "🎵"], ["e:💯", "💯"], ["e:😂", "😂"], ["e:❤️", "❤️"], ["e:👀", "👀"], ["e:✨", "✨"], ["e:🎉", "🎉"], ["e:👏", "👏"]];
-const PILL = { subscribe: "▶ SUBSCRIBE", follow: "+ FOLLOW", linkinbio: "LINK IN BIO", outnow: "OUT NOW", new: "NEW", live: "● LIVE", savedate: "SAVE THE DATE", swipe: "SWIPE UP ↑" };
-const FONTS = [["clean", "Clean"], ["bold", "Bold caps"], ["serif", "Classic serif"], ["mono", "Typewriter"], ["hand", "Handwritten"]];
-const FONT_CSS = { clean: ["700", '"Hanken Grotesk",system-ui,sans-serif'], bold: ["800", '"Hanken Grotesk",system-ui,sans-serif'], serif: ["700", "Fraunces,Georgia,serif"],
-  mono: ["700", "ui-monospace,Menlo,Consolas,monospace"], hand: ["700", '"Segoe Print","Bradley Hand","Comic Sans MS",cursive'] };
-const ANIMS = [["pop", "Pop in"], ["fade", "Fade in"], ["slide", "Slide up"], ["pulse", "Pop + pulse"], ["none", "No motion"]];
-const SHAPES = [["round", "Rounded"], ["rect", "Square corners"], ["circle", "Circle"]];
-const SPOTS = [["", "Move to…"], ["tl", "Top left"], ["tc", "Top"], ["tr", "Top right"], ["cc", "Center"], ["bl", "Bottom left"], ["bc", "Bottom"], ["br", "Bottom right"]];
 let selLayer = null, drag = null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeBack = (x) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
-const layerName = (L) => L.kind === "text" ? (L.text || "Text") : L.kind === "sticker" ? ((STICKERS.find((x) => x[0] === L.sticker) || [, "Sticker"])[1]) : L.media ? (L.media.type === "video" ? "Clip" : "Photo") + (L.key && L.key.on ? " (cut out)" : "") : "Empty photo/clip spot";
+const layerName = (L) => L.kind === "text" ? (L.text || "Text") : L.kind === "sticker" ? ((STICKERS.find((x) => x[0] === L.sticker) || [null, "Sticker"])[1]) : L.media ? (L.media.type === "video" ? "Clip" : "Photo") + (L.key && L.key.on ? " (cut out)" : "") : "Empty photo/clip spot";
 function newLayer(kind, extra) {
   const vert = cv.height > cv.width, st = rnd2(Math.min(Math.max(0, t), Math.max(0, P.duration - .5)));
   const L = { id: uid(), kind, start: st, end: rnd2(Math.min(P.duration, st + 3)), x: .5, y: .5, opacity: 1, rot: 0, anim: "pop", ...extra };
@@ -2161,11 +2253,11 @@ function useTemplate(data, name) {
     lyricMode: data.lyricMode || P.lyricMode, slateSecs: data.slateSecs ?? P.slateSecs, hook: data.hook ?? P.hook, texts: data.texts || [], shots: shots.length ? shots : blank().shots, layers, captions: [],
     voices: (P.voices || []).filter((v) => !v.sceneId) });
   P.duration = rnd2(Math.max(data.duration || 0, t0 + (P.slateSecs ?? 0))); if (P.shots.length) P.shots[P.shots.length - 1].end = P.duration;
-  selLayer = null; bindProject(); save(); seek(0);
+  P = fixProject(P); selLayer = null; bindProject(); save(); seek(0);
   $("tplMsg").textContent = `${name} is set up: ${P.shots.length} scene${P.shots.length === 1 ? "" : "s"}, ${layers.length} layer${layers.length === 1 ? "" : "s"}. Add your clips in Step 3 or make the AI pictures, then change the words in Step 4.`;
 }
-function newLayerShape(kind, extra) { // same defaults as + Text / + Sticker / + Photo, without adding it
-  const vert = (ASPECTS[P.aspect] || [16, 9])[1] > (ASPECTS[P.aspect] || [16, 9])[0];
+function newLayerShape(kind, extra, aspect = P.aspect) { // same defaults as + Text / + Sticker / + Photo, without adding it
+  const vert = (ASPECTS[aspect] || [16, 9])[1] > (ASPECTS[aspect] || [16, 9])[0];
   const base = { kind, start: 0, end: 3, x: .5, y: .5, opacity: 1, rot: 0, anim: "pop" };
   if (kind === "media") Object.assign(base, { x: .73, y: .3, w: vert ? .42 : .3, shape: "round", border: true, sound: false, vol: 1, clipIn: 0, media: null, key: { on: false, mode: "green", color: "#00ff00", strength: .5, soft: .1 } });
   if (kind === "text") Object.assign(base, { text: "Your text", size: vert ? .05 : .07, font: "bold", color: "#ffffff", bg: "none", outline: true, y: .22 });
@@ -2264,7 +2356,7 @@ function applyStep(st) {
       else rippleFrom(i - 1, -len); return `Removed scene ${st.scene}`; }
     case "add_text": { const L = newLayerShape("text", { start: rnd2(clamp(t, 0, P.duration)), end: rnd2(clamp(t + 3, .3, P.duration)) }); L.id = uid(); textish(L); if (st.size !== undefined) L.size = num(st.size, .015, .3); if (L.end <= L.start) L.end = rnd2(L.start + 3); (P.layers = P.layers || []).push(L); return `Added text "${L.text}"`; }
     case "add_sticker": { const sk = pick(st.sticker, STICKERS); if (!sk) throw new Error(`there's no "${st.sticker}" sticker`); const L = newLayerShape("sticker", { sticker: sk, start: rnd2(clamp(t, 0, P.duration)), end: rnd2(clamp(t + 3, .3, P.duration)) }); L.id = uid(); textish(L);
-      if (st.size !== undefined) L.size = num(st.size, .05, .9); if (L.end <= L.start) L.end = rnd2(L.start + 3); (P.layers = P.layers || []).push(L); return `Added the ${(STICKERS.find((x) => x[0] === sk) || [, sk])[1]} sticker`; }
+      if (st.size !== undefined) L.size = num(st.size, .05, .9); if (L.end <= L.start) L.end = rnd2(L.start + 3); (P.layers = P.layers || []).push(L); return `Added the ${(STICKERS.find((x) => x[0] === sk) || [null, sk])[1]} sticker`; }
     case "set_layer": { const L = layerAt(st.layer); textish(L); if (st.size !== undefined) setSize(L, st.size); if (st.sticker && L.kind === "sticker") { const sk = pick(st.sticker, STICKERS); if (sk) L.sticker = sk; } return `Layer ${st.layer} updated`; }
     case "delete_layer": { const L = layerAt(st.layer); P.layers = P.layers.filter((x) => x !== L); return `Removed layer ${st.layer}`; }
     case "add_voice": { if (!st.text) throw new Error("no words for the voice-over"); const v = newVoice(st.text.slice(0, 2000), rnd2(clamp(st.start ?? t, 0, P.duration)), pick(st.voice, VOICES) || "Charon", "narrator"); P.voices.push(v); return `Added a voice-over line (tap Make on it in Step 4 to hear it)`; }
@@ -2578,7 +2670,7 @@ $("snapBtn").onclick = () => {
 let hist = [JSON.stringify(P)], hi = 0;
 function commitHistory() { const j = JSON.stringify(P); if (hist[hi] === j) return; hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 40) hist.shift(); hi = hist.length - 1; paintUndo(); }
 function paintUndo() { $("undoBtn").disabled = hi <= 0; $("redoBtn").disabled = hi >= hist.length - 1; }
-function restoreHist(i) { hi = i; stop(); P = Object.assign(blank(), JSON.parse(hist[hi])); bindProject(); store.set(LS.proj, hist[hi]); paintUndo(); }
+function restoreHist(i) { hi = i; stop(); P = fixProject(JSON.parse(hist[hi])); bindProject(); store.set(LS.proj, hist[hi]); paintUndo(); }
 $("undoBtn").onclick = () => { if (hi > 0) { restoreHist(hi - 1); toast("Undone"); } };
 $("redoBtn").onclick = () => { if (hi < hist.length - 1) { restoreHist(hi + 1); toast("Redone"); } };
 
