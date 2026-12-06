@@ -55,6 +55,7 @@ export default {
         return await admin(env, url, request, cors);
       }
       if (url.pathname === "/transcribe" && request.method === "POST") return await transcribe(env, await request.json(), cors);
+      if (url.pathname === "/assist" && request.method === "POST") return await assist(env, await request.json(), cors);
 
       if (url.pathname === "/health" && request.method === "GET") {
         return json(
@@ -695,7 +696,9 @@ const LIMIT_KINDS = {
   clip: ["CREATOR_DAILY_CLIPS", 2, "AI video clips"],
   voice: ["CREATOR_DAILY_VOICES", 20, "AI voices"],
   caption: ["CREATOR_DAILY_CAPTIONS", 6, "auto-captions"],
+  assist: ["CREATOR_DAILY_ASSISTS", 30, "AI edits"],
 };
+const zeroUse = () => Object.fromEntries(Object.keys(LIMIT_KINDS).map((k) => [k, 0]));
 function parseLimits(t) {
   try {
     const o = JSON.parse(t || "{}"), out = {};
@@ -710,8 +713,8 @@ function limitFor(env, kind, own = env.WHO?.limits || {}) {
 }
 async function usedToday(env, id) {
   const { results } = await env.DB.prepare(`SELECT kind, count FROM creator_usage WHERE creator_id = ?1 AND day = ?2`).bind(id, today()).all();
-  const used = { image: 0, clip: 0, voice: 0, caption: 0 };
-  for (const r of results || []) used[r.kind] = r.count;
+  const used = zeroUse();
+  for (const r of results || []) if (r.kind in used) used[r.kind] = r.count;
   return used;
 }
 async function leftToday(env) {
@@ -797,8 +800,8 @@ async function admin(env, url, request, cors) {
     const defaults = {};
     for (const k of Object.keys(LIMIT_KINDS)) defaults[k] = limitFor(env, k, {});
     const creators = (results || []).map((c) => {
-      const own = parseLimits(c.limits), used = { image: 0, clip: 0, voice: 0, caption: 0 };
-      for (const u of use || []) if (u.creator_id === c.id) used[u.kind] = u.count;
+      const own = parseLimits(c.limits), used = zeroUse();
+      for (const u of use || []) if (u.creator_id === c.id && u.kind in used) used[u.kind] = u.count;
       const limits = {};
       for (const k of Object.keys(LIMIT_KINDS)) limits[k] = limitFor(env, k, own);
       return { id: c.id, email: c.email, name: c.name, status: c.status, limits, custom: own, used, storage: c.storage_bytes, createdAt: c.created_at, lastSeen: c.last_seen };
@@ -984,6 +987,75 @@ async function sendToGemini(env, bytes, mime) {
   }
   if (file.state === "FAILED") throw Object.assign(new Error("Gemini couldn't read that file"), { status: 502 });
   return file.uri;
+}
+
+// ---------- Edit by typing: a plain request becomes checked edit steps ----------
+const ASSIST_OPS = ["set_project", "set_scene", "set_all_scenes", "add_scene", "delete_scene", "add_text", "add_sticker", "set_layer", "delete_layer", "add_voice", "set_post_caption"];
+const STEP_FIELDS = {
+  scene: "INTEGER", layer: "INTEGER", after: "INTEGER", title: "STRING", prompt: "STRING", text: "STRING", voice: "STRING", sticker: "STRING", font: "STRING", color: "STRING", bg: "STRING",
+  anim: "STRING", motion: "STRING", trans: "STRING", look: "STRING", style: "STRING", capStyle: "STRING", capPos: "STRING", lyricMode: "STRING", aspect: "STRING", hook: "STRING",
+  length: "NUMBER", start: "NUMBER", end: "NUMBER", x: "NUMBER", y: "NUMBER", size: "NUMBER", vol: "NUMBER", opacity: "NUMBER", slateSecs: "NUMBER", sound: "BOOLEAN",
+};
+const ASSIST_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    reply: { type: "STRING" },
+    steps: { type: "ARRAY", items: { type: "OBJECT", properties: { op: { type: "STRING", enum: ASSIST_OPS },
+      ...Object.fromEntries(Object.entries(STEP_FIELDS).map(([k, t]) => [k, { type: t }])) }, required: ["op"] } },
+  },
+  required: ["reply", "steps"],
+};
+async function assist(env, body, cors) {
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const ask = cleanText(body.request, 600);
+  if (!ask) return json({ error: "Type what you want to change" }, 400, cors);
+  const deny = await allowance(env, "assist");
+  if (deny) return json(deny, 429, cors);
+  const project = JSON.stringify(body.project || {}).slice(0, 30000);
+  const allowed = {};
+  for (const [k, v] of Object.entries(body.allowed || {}).slice(0, 20)) if (Array.isArray(v)) allowed[cleanText(k, 30)] = v.slice(0, 60).map((x) => cleanText(x, 40));
+  const prompt = `You are the editing assistant inside McLearn Media Studio, a video app for creators. Turn the creator's request into edit steps for their project.
+Rules:
+- Use only these operations: ${ASSIST_OPS.join(", ")}. Use only the allowed values listed below for looks, styles, motions, transitions, caption styles, positions, lyric modes, shapes, stickers, fonts, animations, aspects and voices.
+- Scenes and layers are numbered from 1 exactly as listed in the project. Times are seconds from the start of the video; "playhead" is where the creator is now.
+- Positions: x and y go from 0 (left/top) to 1 (right/bottom); 0.5 is the center. Text size is a share of the frame height (0.03 small to 0.12 huge). Sticker size is 0.1 to 0.5.
+- "length" on set_scene or set_all_scenes changes how long scenes last; later scenes move to follow.
+- You can't make new AI pictures, clips or voices, upload files, record or post. If asked, say in the reply which button to tap instead (for example "Make all missing pictures" in Scenes) and add no steps for it.
+- If the request is unclear or impossible, return no steps and ask one short question in the reply.
+- Keep the reply to one or two short, friendly sentences in plain words.
+Allowed values: ${JSON.stringify(allowed)}
+Project: ${project}
+Request: ${ask}`;
+  let data, model, lastErr;
+  for (model of LISTEN_MODELS) {
+    const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", responseSchema: ASSIST_SCHEMA, temperature: 0.2 } }),
+    });
+    data = await resp.json().catch(() => ({}));
+    if (resp.ok) { lastErr = null; break; }
+    lastErr = data.error || data;
+    if (resp.status !== 404) break;
+  }
+  if (lastErr) return json({ error: "Gemini couldn't work out the edits", details: lastErr }, 502, cors);
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let out;
+  try { out = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()); } catch { out = null; }
+  if (!out) return json({ error: "Gemini's answer couldn't be read. Try saying it another way." }, 502, cors);
+  const steps = (Array.isArray(out.steps) ? out.steps : []).filter((x) => x && ASSIST_OPS.includes(x.op)).slice(0, 40).map((x) => {
+    const st = { op: x.op };
+    for (const [k, t] of Object.entries(STEP_FIELDS)) {
+      const v = x[k];
+      if (v === undefined || v === null) continue;
+      if (t === "STRING" && typeof v === "string") st[k] = cleanText(v, k === "prompt" || k === "text" ? 400 : 80);
+      if ((t === "NUMBER" || t === "INTEGER") && Number.isFinite(+v)) st[k] = t === "INTEGER" ? Math.round(+v) : +v;
+      if (t === "BOOLEAN" && typeof v === "boolean") st[k] = v;
+    }
+    return st;
+  });
+  await charge(env, "assist");
+  return json({ ok: true, model, reply: cleanText(out.reply, 300), steps }, 200, cors);
 }
 
 // ---------- Limits, helpers ----------

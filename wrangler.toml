@@ -41,6 +41,7 @@ CREATOR_DAILY_IMAGES = "25"
 CREATOR_DAILY_CLIPS = "2"
 CREATOR_DAILY_VOICES = "20"
 CREATOR_DAILY_CAPTIONS = "6"
+CREATOR_DAILY_ASSISTS = "30"
 # Storage per creator in MB. Leave it out for the default: 2048 with R2, 100 on the KV backup.
 # CREATOR_STORAGE_MB = "2048"
 
