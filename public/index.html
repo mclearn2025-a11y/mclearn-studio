@@ -66,6 +66,7 @@ main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid
 @media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
 .muted{color:var(--muted);font-size:.8rem}
 h3.sub{font-size:.9rem;margin:14px 0 4px}
+details.framing{border-top:1px solid var(--line);padding-top:6px}details.framing summary{cursor:pointer;font-size:.82rem;color:var(--muted);min-height:32px;display:flex;align-items:center}
 .trwrap{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.trline{font-size:.82rem;color:var(--soft);min-height:36px!important;padding:6px 10px!important}
 input[type=color]{width:100%;min-height:44px;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:4px}
 .logoprev{height:44px;max-width:120px;object-fit:contain;border-radius:6px;background:var(--panel2,#1c1714);padding:4px}
@@ -394,6 +395,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       </div>
       <div class="row"><label class="btn pri">+ Add my clips &amp; photos<input type="file" id="clipsIn" accept="video/*,image/*" multiple></label><button id="splitBtn">✂ Split at playhead</button><span class="muted" id="clipsMsg" role="status">Pick several at once. They go on the timeline in order, with their own sound.</span></div>
       <div class="row"><button id="pauseBtn">🔇 Remove pauses</button><select id="pauseLen" style="width:auto" aria-label="How tight to cut"><option value=".6">Natural cuts</option><option value=".35">Tight cuts (fast-paced)</option></select><span class="muted" id="pauseMsg" role="status">Cuts the quiet gaps out of your talking clips. Undo puts them back.</span></div>
+      <div class="row"><button id="frameAllBtn">🎯 Auto-frame all scenes</button><span class="muted" id="frameMsg" role="status">Keeps faces in the shot when a clip's shape doesn't match your video. One AI edit per 12 scenes.</span></div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
     </section>
@@ -584,6 +586,11 @@ function renderProblems() {
 window.addEventListener("error", (e) => { if (e.message) logProblem("app", e.message, explain(e.message)); });
 window.addEventListener("unhandledrejection", (e) => { const m = e.reason && (e.reason.message || String(e.reason)); if (m) logProblem("app", m, explain(m)); });
 
+// Older iPhones (before iOS 15.4) have no pop-up dialogs: show them as plain panels instead.
+const showDlg = (d) => { if (d.showModal) { if (!d.open) d.showModal(); } else { d.setAttribute("open", ""); d.scrollIntoView({ block: "center" }); } };
+const hideDlg = (d) => { if (d.close) { if (d.open) d.close(); } else d.removeAttribute("open"); };
+// …and their "dialog" forms would reload the page: keep them on the page and close the panel like a real dialog would.
+if (!window.HTMLDialogElement) document.addEventListener("submit", (e) => { const f = e.target, d = f.closest && f.closest("dialog"); if (!d || f.getAttribute("method") !== "dialog") return; if (!e.defaultPrevented) hideDlg(d); e.preventDefault(); });
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).slice(0, 8);
 const parseTime = (v) => { v = String(v || "").trim(); if (!v) return 0; const m = v.match(/^(\d+):(\d+(?:\.\d+)?)$/); return Math.max(0, m ? parseInt(m[1], 10) * 60 + parseFloat(m[2]) : parseFloat(v) || 0); };
 
@@ -706,11 +713,11 @@ function paintWho() {
   $("whoLine").textContent = !token ? "Not signed in yet." : isCreator() ? `Signed in as ${me.name} (${me.email}).` : isOwner() ? "Signed in as the studio owner." : "Signed in on this device.";
   $("signOutBtn").hidden = !token; $("keysBtn").textContent = token ? (isCreator() ? me.name.split(" ")[0] : "Settings") : "Sign in";
 }
-function openKeys() { $("tokIn").value = token && !token.startsWith("ms_") ? token : ""; paintWho(); $("keysDlg").showModal(); }
+function openKeys() { $("tokIn").value = token && !token.startsWith("ms_") ? token : ""; paintWho(); showDlg($("keysDlg")); }
 $("keysBtn").onclick = openKeys;
 async function signedIn(newToken, msg) {
   token = newToken; store.set(LS.tok, token); me = null;
-  const h = await health(); await loadMe(); if (h) { toast(msg); setTimeout(() => $("keysDlg").open && $("keysDlg").close(), 900); loadProjects(); resumeJobs(); renderMyTemplates(); }
+  const h = await health(); await loadMe(); if (h) { toast(msg); setTimeout(() => hideDlg($("keysDlg")), 900); loadProjects(); resumeJobs(); renderMyTemplates(); }
   return h;
 }
 $("keysForm").addEventListener("submit", async (e) => {
@@ -748,7 +755,7 @@ async function openJoin() {
     if (!r.ok) { toast(d.error || "That invite link didn't work"); history.replaceState(null, "", location.pathname); return; }
     $("joinTitle").textContent = d.reset ? "Set a new password" : "Join McLearn Media Studio";
     $("joinFor").textContent = d.reset ? `For ${d.email}. Choose a new password; you'll be signed out on other devices.` : `You're invited as ${d.email}. Make music videos, TikToks, Reels and films, with a free daily AI allowance.`;
-    $("joinName").value = d.name || ""; $("joinDlg").showModal();
+    $("joinName").value = d.name || ""; showDlg($("joinDlg"));
   } catch { toast("Couldn't open your invite. Check your internet and open the link again."); }
 }
 $("joinForm").addEventListener("submit", async (e) => {
@@ -761,7 +768,7 @@ $("joinForm").addEventListener("submit", async (e) => {
     const r = await fetch(API + "/auth/accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: inviteCode, name: $("joinName").value.trim(), password: $("joinPass").value, agree: true }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $("joinMsg").textContent = d.error || `That didn't work (${r.status})`; return; }
-    history.replaceState(null, "", location.pathname); $("joinPass").value = ""; $("joinDlg").close();
+    history.replaceState(null, "", location.pathname); $("joinPass").value = ""; hideDlg($("joinDlg"));
     await signedIn(d.token, `Welcome, ${d.creator.name.split(" ")[0]}! Your studio is ready.`); go("home");
   } catch { $("joinMsg").textContent = "Couldn't reach the studio. Check your internet and try again."; }
 });
@@ -879,7 +886,8 @@ function fixProject(raw) {
   P2.lyrics = arr(o.lyrics).map((c) => ({ ...c, t: num(c.t, 0, 0), d: num(c.d, 2, .1, 60), line: str(c.line), sub: str(c.sub) })).filter((c) => c.line.trim());
   P2.shots = arr(o.shots).map((x, i) => { const st = num(x.start, 0, 0); return { ...x, id: str(x.id) || uid(), title: str(x.title) || `SCENE ${i + 1}`, start: st, end: Math.max(st + .1, num(x.end, st + 4, 0)),
     prompt: str(x.prompt), model: MODELS.some((m) => m[0] === x.model) ? x.model : "gemini-3.1-flash-image", refs: Array.isArray(x.refs) ? x.refs.filter((k) => typeof k === "string") : [],
-    media: media(x.media, ["image", "video"]), useCharacter: !!x.useCharacter, job: typeof x.job === "string" ? x.job : null, vol: num(x.vol, 1, 0, 1.5), clipIn: num(x.clipIn, 0, 0) }; });
+    media: media(x.media, ["image", "video"]), useCharacter: !!x.useCharacter, job: typeof x.job === "string" ? x.job : null, vol: num(x.vol, 1, 0, 1.5), clipIn: num(x.clipIn, 0, 0),
+    ...(x.fx !== undefined || x.fy !== undefined ? { fx: num(x.fx, .5, 0, 1), fy: num(x.fy, .5, 0, 1) } : {}) }; });
   if (!P2.shots.length) P2.shots = [{ ...b.shots[0], end: P2.duration }];
   P2.voices = arr(o.voices).map((v) => { const m = v.media && typeof v.media === "object" && typeof v.media.url === "string" ? { ...v.media, seconds: num(v.media.seconds, 0, 0) } : null;
     return { ...v, id: str(v.id) || uid(), text: str(v.text), start: num(v.start, 0, 0), voice: str(v.voice) || "Charon", stylePreset: str(v.stylePreset) || "narrator", style: str(v.style), vol: num(v.vol, 1, 0, 2), media: m }; });
@@ -1034,6 +1042,7 @@ function renderVoices() {
   renderTimeline(); renderChecklist();
 }
 function lab(text, ctl) { const l = document.createElement("label"); l.className = "f"; l.append(document.createTextNode(text), ctl); return l; }
+const range = (min, max, step, v, cb, label) => { const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = v; r.setAttribute("aria-label", label); r.oninput = () => cb(parseFloat(r.value)); r.onchange = () => { save(); }; return r; };
 async function makeVoice(v, btn, sum, quiet) {
   if (!v.text.trim()) { toast("Write the words first"); return; }
   if (btn) btn.disabled = true; if (sum) { sum.className = "status busy"; sum.textContent = "Making voice…"; }
@@ -1311,7 +1320,19 @@ function renderShots() {
     if (s.job) stt.classList.add("busy");
     act.append(gen, up, stt);
 
-    body.append(head, pr, opts, ...(mix ? [mix] : []), act);
+    let fr = null;
+    if (s.media) {
+      fr = document.createElement("details"); fr.className = "framing"; const sm = document.createElement("summary"); sm.textContent = "🎯 Framing" + (s.fx !== undefined ? " (set)" : ""); fr.append(sm);
+      const g2 = document.createElement("div"); g2.className = "grid2";
+      const fxr = range(0, 1, .01, s.fx ?? .5, (v) => { s.fx = v; s.fy = s.fy ?? .5; }, `${s.title}: focus left to right`), fyr = range(0, 1, .01, s.fy ?? .5, (v) => { s.fy = v; s.fx = s.fx ?? .5; }, `${s.title}: focus up and down`);
+      g2.append(lab("Focus ↔", fxr), lab("Focus ↕", fyr));
+      const ab = document.createElement("button"); ab.type = "button"; ab.textContent = "🎯 Auto-frame with AI"; ab.onclick = () => autoFrame([s], ab);
+      const rs = document.createElement("button"); rs.type = "button"; rs.className = "ghost"; rs.textContent = "Center"; rs.onclick = () => { delete s.fx; delete s.fy; save(); renderShots(); };
+      const r2 = document.createElement("div"); r2.className = "row"; r2.append(ab, rs);
+      const nt = document.createElement("p"); nt.className = "muted"; nt.textContent = "When a clip's shape doesn't match your video (say a wide clip in a 9:16 TikTok), this picks what stays in the shot.";
+      fr.append(nt, g2, r2); fr.addEventListener("toggle", () => { if (fr.open) seek(s.start + Math.min(.5, (s.end - s.start) / 2)); });
+    }
+    body.append(head, pr, opts, ...(mix ? [mix] : []), ...(fr ? [fr] : []), act);
     if (s.options && s.options.length > 1) {
       const lbl = document.createElement("span"); lbl.className = "muted"; lbl.textContent = "Tap the one you want:";
       const grid = document.createElement("div"); grid.className = "opts";
@@ -1440,10 +1461,12 @@ function markActive(force) {
   if (activeVid && (!s || !s.media || mediaEl(s.media) !== activeVid)) { activeVid.pause(); activeVid = null; }
   if (s && s.media && s.media.type === "video") { const v = mediaEl(s.media); activeVid = v; try { v.currentTime = ((s.clipIn || 0) + (t - s.start)) % (v.duration || 8); } catch {} clipSound(v, s); if (playing) v.play().catch(() => {}); }
 }
-function cover(el, scale, ox, oy) {
+function cover(el, scale, ox, oy, fx = .5, fy = .5) {
   const w0 = el.videoWidth || el.naturalWidth, h0 = el.videoHeight || el.naturalHeight; if (!w0 || !h0) return false;
   const k = Math.max(cv.width / w0, cv.height / h0) * scale, w = w0 * k, h = h0 * k;
-  ctx.drawImage(el, (cv.width - w) / 2 + ox, (cv.height - h) / 2 + oy, w, h); return true;
+  // crop around the focus point, but never past the picture's edges
+  const x0 = Math.min(0, Math.max(cv.width - w, cv.width / 2 - fx * w)), y0 = Math.min(0, Math.max(cv.height - h, cv.height / 2 - fy * h));
+  ctx.drawImage(el, x0 + ox, y0 + oy, w, h); return true;
 }
 function wrapText(text, maxW) { const words = text.split(" "), out = []; let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (ctx.measureText(tl).width > maxW && line) { out.push(line); line = w; } else line = tl; } if (line) out.push(line); return out; }
 function shotMotion(sh, idx, prog) {
@@ -1460,7 +1483,7 @@ function drawShot(sh, idx, ox, zb) {
   const W = cv.width, H = cv.height, vert = H > W;
   const prog = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.1, sh.end - sh.start)));
   const el = mediaEl(sh.media); let ok = false;
-  if (el) { const m = shotMotion(sh, idx, prog); ok = sh.media.type === "video" ? cover(el, (sh.motion === "pulse" ? m.k : 1) * zb, ox, 0) : cover(el, m.k * zb, m.x + ox, m.y); }
+  if (el) { const m = shotMotion(sh, idx, prog); ok = sh.media.type === "video" ? cover(el, (sh.motion === "pulse" ? m.k : 1) * zb, ox, 0, sh.fx ?? .5, sh.fy ?? .5) : cover(el, m.k * zb, m.x + ox, m.y, sh.fx ?? .5, sh.fy ?? .5); }
   if (!ok) { ctx.save(); ctx.translate(ox, 0); const g = ctx.createRadialGradient(W / 2, H * .4, 30, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, "#2a1d16"); g.addColorStop(1, "#050404"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "rgba(243,226,210,.5)"; ctx.font = `700 ${vert ? 44 : 36}px "Hanken Grotesk",sans-serif`; ctx.textAlign = "center"; ctx.fillText(sh.title, W / 2, H / 2); ctx.font = `500 ${vert ? 28 : 22}px "Hanken Grotesk",sans-serif`; ctx.fillText("Generate or add media for this scene", W / 2, H / 2 + 44); ctx.restore(); }
 }
@@ -2172,7 +2195,6 @@ function renderLayers() {
   box.replaceChildren(...list.map((L, i) => layerRow(L, i)).reverse()); // top layer first
 }
 const sel = (opts, v, cb, label) => { const s2 = document.createElement("select"); opts.forEach(([a, b]) => s2.append(new Option(b, a))); s2.value = v; s2.onchange = () => cb(s2.value); if (label) s2.setAttribute("aria-label", label); return s2; };
-const range = (min, max, step, v, cb, label) => { const r = document.createElement("input"); r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = v; r.setAttribute("aria-label", label); r.oninput = () => cb(parseFloat(r.value)); r.onchange = () => { save(); }; return r; };
 function layerRow(L, i) {
   const d = document.createElement("details"); d.className = "lyr" + (L.id === selLayer ? " sel" : ""); d.dataset.id = L.id; d.open = L.id === selLayer;
   const sm = document.createElement("summary"), nm = document.createElement("b"); nm.textContent = layerName(L);
@@ -2557,8 +2579,9 @@ function videoSeconds(f) {
     v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(isFinite(v.duration) && v.duration > 0 ? v.duration : 5); v.onerror = () => end(5); setTimeout(() => end(5), 8000); v.src = u; });
 }
 const tooBigToStore = (m) => /too big|over \d+ MB|storage is full|not connected|sign in|access token|Failed to fetch|NetworkError|Load failed/i.test(m);
-$("clipsIn").onchange = async (e) => {
-  const files = [...e.target.files].slice(0, 40); e.target.value = ""; if (!files.length) return;
+$("clipsIn").onchange = (e) => { const files = [...e.target.files]; e.target.value = ""; addClips(files); };
+async function addClips(list) {
+  const files = list.slice(0, 40); if (!files.length) return;
   if (P.shots.length === 1 && !P.shots[0].media && !(P.shots[0].prompt || "").trim()) P.shots = [];
   let t0 = P.shots.length ? Math.max(...P.shots.map((x) => x.end)) : 0, added = 0, local = 0;
   for (const [i, f] of files.entries()) {
@@ -2593,6 +2616,55 @@ $("splitBtn").onclick = () => {
   if (s.media && s.media.local) b.media = s.media;
   s.end = at; P.shots.push(b); save(); renderShots(); retime(); toast(`Split at ${fmt(at)}. Delete either part, or change where each starts.`);
 };
+
+// ---------- Shared into the studio (Chromebook / Android share menu → McLearn Studio) ----------
+async function takeShared() {
+  const q = new URLSearchParams(location.search).get("shared"); if (q === null) return;
+  history.replaceState(null, "", location.pathname);
+  if (q === "nosw") return toast("Open McLearn Studio once, install it, then share to it again.");
+  if (q === "error") return toast("That share didn't come through. Try again, or add it in Scenes.");
+  const files = [];
+  try { const c = await caches.open("mclearn-share"), keys = await c.keys();
+    keys.sort((a, b) => +a.url.split("/").pop() - +b.url.split("/").pop());
+    for (const k of keys) { const r = await c.match(k), bl = await r.blob(); files.push(new File([bl], decodeURIComponent(r.headers.get("X-Name") || "shared"), { type: bl.type || r.headers.get("Content-Type") || "" })); await c.delete(k); }
+  } catch {}
+  if (!files.length) return toast("Nothing came through from the share. Try again, or add it in Scenes.");
+  const songs = files.filter((f) => f.type.startsWith("audio/")), media = files.filter((f) => /^(video|image)\//.test(f.type));
+  toast(`Got ${files.length} file${files.length === 1 ? "" : "s"} from your share`);
+  if (songs.length) { go("song"); await handleSong(songs[0]); }
+  if (media.length) { go("scenes"); await addClips(media); }
+}
+
+// ---------- Smart reframe: AI finds the main subject so cropping keeps it in the shot ----------
+const once = (el, ev, ms = 8000) => new Promise((res, rej) => { const to = setTimeout(() => rej(new Error("timeout")), ms); el.addEventListener(ev, () => { clearTimeout(to); res(); }, { once: true }); el.addEventListener("error", () => { clearTimeout(to); rej(new Error("load")); }, { once: true }); });
+async function sceneFrame(s) {
+  const m = s.media, vid = m.type === "video", el = vid ? document.createElement("video") : new Image(); el.crossOrigin = "anonymous";
+  if (vid) { el.muted = true; el.playsInline = true; el.preload = "auto"; el.src = m.url; const loaded = once(el, "loadeddata"); loaded.catch(() => {}); el.play().catch(() => {}); // iPhones only load a video once asked to play
+    if (el.readyState < 2) await loaded; el.pause();
+    const mid = (s.clipIn || 0) + (s.end - s.start) / 2; el.currentTime = el.duration ? mid % el.duration : mid; await once(el, "seeked"); }
+  else { el.src = m.url; await (el.decode ? el.decode() : once(el, "load")); }
+  const w0 = el.videoWidth || el.naturalWidth, h0 = el.videoHeight || el.naturalHeight; if (!w0 || !h0) throw new Error("empty");
+  const k = Math.min(1, 448 / Math.max(w0, h0)), c = document.createElement("canvas"); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k); c.getContext("2d").drawImage(el, 0, 0, c.width, c.height);
+  if (vid) { el.removeAttribute("src"); el.load(); }
+  return { data: c.toDataURL("image/jpeg", .72).split(",")[1], ar: w0 / h0 };
+}
+async function autoFrame(list, btn) {
+  if (!token) return toast("Sign in to auto-frame. It uses one AI edit per 12 scenes.");
+  const [fw, fh] = ASPECTS[P.aspect] || ASPECTS["16:9"], far = fw / fh, msg = $("frameMsg"), todo = [];
+  btn.disabled = true; let skipped = 0, failed = 0;
+  try {
+    for (const s of list) { if (!s.media) continue; msg.textContent = `Looking at ${s.title}…`;
+      try { const f = await sceneFrame(s); if (Math.abs(f.ar / far - 1) < .08) { skipped++; continue; } todo.push({ s, f }); } catch { failed++; } }
+    if (!todo.length) { msg.textContent = (skipped ? "Every scene already fits your video's shape, so nothing gets cropped." : "Add pictures or clips to your scenes first.") + (failed ? ` ${failed} couldn't be read on this device.` : ""); return; }
+    let done = 0, found = 0;
+    for (let i = 0; i < todo.length; i += 12) { const part = todo.slice(i, i + 12); msg.textContent = `AI is finding the subject in ${part.length} scene${part.length === 1 ? "" : "s"}…`;
+      const { data } = await api("/focus", { method: "POST", json: { frames: part.map((x) => ({ data: x.f.data, mime: "image/jpeg" })) } });
+      part.forEach((x, k) => { const pt = data.points[k]; x.s.fx = rnd2(pt.x); x.s.fy = rnd2(pt.y); done++; if (pt.found) found++; }); }
+    save(); renderShots(); refreshAllowance();
+    msg.textContent = `Framed ${done} scene${done === 1 ? "" : "s"}${found < done ? ` (${done - found} had no clear subject, so they stay centered)` : ""}. Fine-tune any scene in its 🎯 Framing panel.` + (skipped ? ` ${skipped} already fit.` : "") + (failed ? ` ${failed} couldn't be read on this device.` : "");
+  } catch (e) { msg.textContent = e.message; } finally { btn.disabled = false; }
+}
+$("frameAllBtn").onclick = () => autoFrame(P.shots.slice().sort((a, b) => a.start - b.start), $("frameAllBtn"));
 
 // ---------- Remove pauses: cut the quiet gaps out of talking clips (works on this device, no AI) ----------
 async function decodeClip(url) {
@@ -2938,6 +3010,7 @@ renderProblems(); paintUndo();
 let startStep = "home"; try { startStep = localStorage.getItem("mclearn.studio.step") || "home"; } catch {}
 go(startStep);
 runSystemCheck().then(() => { if (token) { resumeJobs(); loadProjects(); loadMe(); } else applyRole(); openJoin(); });
+takeShared();
 })();
 </script>
 </body>

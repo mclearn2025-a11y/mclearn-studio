@@ -35,6 +35,8 @@ export default {
 
       // PUBLIC: invite-only creator beta (join with an invite link, then sign in).
       if (url.pathname === "/auth/invite" && request.method === "GET") return await inviteInfo(env, url, cors);
+      // Shared from a phone's share menu before the studio's offline helper was installed: open the studio with a tip.
+      if (url.pathname === "/share-target" && request.method === "POST") return new Response(null, { status: 303, headers: { Location: "/?shared=nosw" } });
       if (url.pathname === "/auth/accept" && request.method === "POST") return await acceptInvite(env, await readJson(request), cors);
       if (url.pathname === "/auth/login" && request.method === "POST") return await login(env, await readJson(request), cors);
 
@@ -57,6 +59,7 @@ export default {
       if (url.pathname === "/transcribe" && request.method === "POST") return await transcribe(env, await readJson(request), cors);
       if (url.pathname === "/assist" && request.method === "POST") return await assist(env, await readJson(request), cors);
       if (url.pathname === "/translate" && request.method === "POST") return await translate(env, await readJson(request), cors);
+      if (url.pathname === "/focus" && request.method === "POST") return await focusPoints(env, await readJson(request), cors);
 
       if (url.pathname === "/health" && request.method === "GET") {
         return json(
@@ -1064,6 +1067,44 @@ Lines (JSON array): ${JSON.stringify(lines)}`;
   if (!got || got.length !== lines.length) return json({ error: "The translation came back incomplete. Try again." }, 502, cors);
   await charge(env, "assist");
   return json({ ok: true, to, language: LANGS[to], lines: got }, 200, cors);
+}
+
+// Smart reframe: where is the main subject in each picture? Up to 12 small frames per call; one AI edit.
+async function focusPoints(env, body, cors) {
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const frames = Array.isArray(body.frames) ? body.frames : [];
+  if (!frames.length) return json({ error: "No scenes to frame" }, 400, cors);
+  if (frames.length > 12) return json({ error: "Up to 12 scenes at a time" }, 400, cors);
+  for (const f of frames) {
+    if (!f || typeof f.data !== "string" || f.data.length > 400000 || !/^[A-Za-z0-9+/]+=*$/.test(f.data) || !["image/jpeg", "image/png"].includes(f.mime)) return json({ error: "One of the scene pictures couldn't be read. Try again." }, 400, cors);
+  }
+  const deny = await allowance(env, "assist");
+  if (deny) return json(deny, 429, cors);
+  const n = frames.length, parts = [{ text: `You help a video editor crop pictures to a new shape without cutting off what matters. For each of the ${n} pictures below, in order, find the main subject: if there are people, the face and upper body of the person who is speaking or most central; otherwise the main object or action. Return the center of that subject as x and y, from 0 (left or top edge) to 1 (right or bottom edge). If there's no clear subject, return x 0.5, y 0.5 and found false. Return exactly ${n} answers, one per picture, in the same order.` }];
+  frames.forEach((f, i) => parts.push({ text: `Picture ${i + 1}:` }, { inlineData: { mimeType: f.mime, data: f.data } }));
+  let data, lastErr;
+  for (const model of LISTEN_MODELS) {
+    const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0,
+        responseSchema: { type: "OBJECT", properties: { points: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" }, found: { type: "BOOLEAN" } }, required: ["x", "y", "found"] } } }, required: ["points"] } } }),
+    });
+    data = await resp.json().catch(() => ({}));
+    if (resp.ok) { lastErr = null; break; }
+    lastErr = data.error || data;
+    if (resp.status !== 404) break;
+  }
+  if (lastErr) return json({ error: "Gemini couldn't look at the scenes right now. Try again in a minute.", details: lastErr }, 502, cors);
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let out; try { out = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()); } catch { out = null; }
+  if (!out || !Array.isArray(out.points) || out.points.length !== n) return json({ error: "The AI's answer didn't match the scenes. Try again." }, 502, cors);
+  // Accept 0–1, or Gemini's 0–1000 box scale if it slips into it (decided per point), and keep every answer inside the frame.
+  const fix = (v, k) => (Number.isFinite(+v) ? Math.min(1, Math.max(0, +v / k)) : 0.5);
+  const points = out.points.map((p) => { if (!p || p.found === false) return { x: 0.5, y: 0.5, found: false };
+    const k = Math.max(+p.x || 0, +p.y || 0) > 1 ? 1000 : 1; return { x: fix(p.x, k), y: fix(p.y, k), found: true }; });
+  await charge(env, "assist");
+  return json({ ok: true, points }, 200, cors);
 }
 
 async function assist(env, body, cors) {
