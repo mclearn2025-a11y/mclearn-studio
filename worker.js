@@ -35,8 +35,8 @@ export default {
 
       // PUBLIC: invite-only creator beta (join with an invite link, then sign in).
       if (url.pathname === "/auth/invite" && request.method === "GET") return await inviteInfo(env, url, cors);
-      if (url.pathname === "/auth/accept" && request.method === "POST") return await acceptInvite(env, await request.json(), cors);
-      if (url.pathname === "/auth/login" && request.method === "POST") return await login(env, await request.json(), cors);
+      if (url.pathname === "/auth/accept" && request.method === "POST") return await acceptInvite(env, await readJson(request), cors);
+      if (url.pathname === "/auth/login" && request.method === "POST") return await login(env, await readJson(request), cors);
 
       // Everything below needs the owner's studio token or a creator's sign-in.
       const who = await identify(request, env);
@@ -49,13 +49,14 @@ export default {
         return json({ ok: true }, 200, cors);
       }
       if (url.pathname === "/me" && request.method === "GET") return await me(env, cors);
-      if (url.pathname === "/me/brand" && request.method === "POST") return await saveBrand(env, await request.json(), cors);
+      if (url.pathname === "/me/brand" && request.method === "POST") return await saveBrand(env, await readJson(request), cors);
       if (url.pathname.startsWith("/admin/")) {
         if (who.role !== "owner") return json({ error: "Only the studio owner can do that" }, 403, cors);
         return await admin(env, url, request, cors);
       }
-      if (url.pathname === "/transcribe" && request.method === "POST") return await transcribe(env, await request.json(), cors);
-      if (url.pathname === "/assist" && request.method === "POST") return await assist(env, await request.json(), cors);
+      if (url.pathname === "/transcribe" && request.method === "POST") return await transcribe(env, await readJson(request), cors);
+      if (url.pathname === "/assist" && request.method === "POST") return await assist(env, await readJson(request), cors);
+      if (url.pathname === "/translate" && request.method === "POST") return await translate(env, await readJson(request), cors);
 
       if (url.pathname === "/health" && request.method === "GET") {
         return json(
@@ -76,7 +77,7 @@ export default {
       }
 
       if (url.pathname === "/generate" && request.method === "POST") {
-        const body = await request.json();
+        const body = await readJson(request);
         const prompt = String(body.prompt || "").trim();
         if (!prompt) return json({ error: "Prompt is required" }, 400, cors);
         if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
@@ -110,7 +111,7 @@ export default {
       if (url.pathname === "/voice" && request.method === "POST") {
         const deny = await allowance(env, "voice");
         if (deny) return json(deny, 429, cors);
-        return await voiceOver(env, url, await request.json(), cors);
+        return await voiceOver(env, url, await readJson(request), cors);
       }
 
       // Upload cast photos, audio stems or clips straight to R2 (raw file body).
@@ -128,7 +129,7 @@ export default {
       }
 
       if (url.pathname === "/project" && request.method === "POST") {
-        const { projectId = "master", payload, baseUpdatedAt, force } = await request.json();
+        const { projectId = "master", payload, baseUpdatedAt, force } = await readJson(request);
         if (payload === undefined) return json({ error: "payload is required" }, 400, cors);
         if (!/^[\w-]{1,80}$/.test(String(projectId))) return json({ error: "Save names can use letters, numbers and dashes" }, 400, cors);
         const text = JSON.stringify(payload);
@@ -175,7 +176,9 @@ export default {
 
       return json({ error: "Route not found" }, 404, cors);
     } catch (err) {
-      return json({ error: err.message || "Server error" }, err.status || 500, cors);
+      // Planned errors carry a status and a plain message. Anything else is a bug: log it, but never show code details.
+      if (!err.status) console.error("studio error:", (err && err.stack) || err);
+      return json({ error: err.status ? err.message : "Something went wrong in the studio. Please try again in a moment." }, err.status || 500, cors);
     }
   },
 };
@@ -209,9 +212,9 @@ async function oneImage(env, url, model, prompt, aspectRatio, refs) {
     }),
   });
   const data = await resp.json().catch(() => ({}));
-  if (!resp.ok) throw Object.assign(new Error("Gemini image request failed"), { details: data.error || data });
+  if (!resp.ok) throw Object.assign(new Error("Gemini image request failed"), { status: 502, details: data.error || data });
   const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-  if (!part) throw Object.assign(new Error("No image returned from Gemini"), { details: data });
+  if (!part) throw Object.assign(new Error("No image returned from Gemini"), { status: 502, details: data });
   const mime = part.inlineData.mimeType || "image/png";
   const key = mediaKey(env, "keyframes", mime.includes("jpeg") ? "jpg" : "png");
   await putMedia(env, key, b64ToBytes(part.inlineData.data), mime);
@@ -247,6 +250,8 @@ async function generateVideo(env, url, model, prompt, aspectRatio, resolution, f
   await countVideo(env); // only charged attempts count against the limit
   await charge(env, "clip");
 
+  // Remember who started this clip so only they can check on it.
+  if (data.id) await env.DB.prepare(`INSERT OR REPLACE INTO job_owners (id, owner, created_at) VALUES (?1, ?2, ?3)`).bind(String(data.id), whoKey(env), Date.now()).run();
   const saved = await saveVideoIfReady(env, url, data);
   if (saved) return json({ ok: true, type: "video", status: "completed", jobId: data.id, faceLock, ...saved }, 200, cors);
   return json(
@@ -258,6 +263,10 @@ async function generateVideo(env, url, model, prompt, aspectRatio, resolution, f
 
 async function pollJob(env, url, jobId, cors) {
   if (!jobId) return json({ error: "Job id is required" }, 400, cors);
+  if (!/^[\w.:\/-]{1,200}$/.test(jobId)) return json({ error: "That isn't a clip job from this studio" }, 400, cors);
+  // Only the person who started a clip can check on it (jobs from before this rule: the studio owner only).
+  const own = await env.DB.prepare(`SELECT owner FROM job_owners WHERE id = ?1`).bind(jobId).first();
+  if (own ? own.owner !== whoKey(env) : env.WHO?.role === "creator") return json({ error: "Clip job not found" }, 404, cors);
 
   const existing = await env.DB.prepare(`SELECT r2_key FROM video_jobs WHERE id = ?1`).bind(jobId).first();
   if (existing?.r2_key) {
@@ -345,9 +354,9 @@ async function putMedia(env, key, bytes, type) {
   }
   if (kind === "r2") await env.MEDIA_BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
   else if (kind === "kv") {
-    if (bytes.length > KV_MAX) throw new Error("File is over 25 MB — turn on R2 storage for bigger files");
+    if (bytes.length > KV_MAX) throw Object.assign(new Error("File is over 25 MB — turn on R2 storage for bigger files"), { status: 413 });
     await env.MEDIA_KV.put(key, bytes, { metadata: { type, size: bytes.length } });
-  } else throw new Error("Media storage is not connected yet");
+  } else throw Object.assign(new Error("Media storage is not connected yet"), { status: 503 });
   if (who?.role === "creator") {
     await env.DB.prepare(`UPDATE creators SET storage_bytes = storage_bytes + ?2 WHERE id = ?1`).bind(who.id, bytes.length).run();
     who.storage += bytes.length;
@@ -420,7 +429,7 @@ async function serveMedia(env, key, request, cors) {
 }
 
 function requireStorage(env) {
-  if (!storageKind(env)) throw new Error("Media storage is not connected yet");
+  if (!storageKind(env)) throw Object.assign(new Error("Media storage is not connected yet"), { status: 503 });
 }
 
 const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips", voice: "voice", logo: "logos" };
@@ -452,8 +461,8 @@ async function loadReferences(env, keys) {
     const pre = ownPrefix(env);
     if (typeof key !== "string" || key.includes("..") || !key.startsWith(pre) || !/^(cast|keyframes)\//.test(key.slice(pre.length))) continue;
     const m = await getMediaBytes(env, key);
-    if (!m) throw new Error(`Reference photo not found: ${key}`);
-    if (m.size > 7 * 1024 * 1024) throw new Error(`Reference photo too large (max 7 MB): ${key}`);
+    if (!m) throw Object.assign(new Error(`Reference photo not found: ${key}`), { status: 404 });
+    if (m.size > 7 * 1024 * 1024) throw Object.assign(new Error(`Reference photo too large (max 7 MB): ${key}`), { status: 413 });
     if (!m.type.startsWith("image/")) continue;
     out.push({ mime: m.type, b64: bytesToB64(m.bytes) });
   }
@@ -577,6 +586,7 @@ const WHO_AM_I = {
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS studio_projects (id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS video_jobs (id TEXT PRIMARY KEY, r2_key TEXT, created_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS job_owners (id TEXT PRIMARY KEY, owner TEXT NOT NULL, created_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS video_usage (day TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS creators (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, pass_hash TEXT, pass_salt TEXT,
      status TEXT NOT NULL DEFAULT 'invited', limits TEXT, storage_bytes INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_seen INTEGER)`,
@@ -746,6 +756,7 @@ async function charge(env, kind, n = 1) {
 
 const ownPrefix = (env) => (env.WHO?.role === "creator" ? `u/${env.WHO.id}/` : "");
 const mediaKey = (env, folder, ext) => `${ownPrefix(env)}${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+const whoKey = (env) => (env.WHO?.role === "creator" ? `c:${env.WHO.id}` : "owner");
 const projectKey = (env, id) => (env.WHO?.role === "creator" ? `c:${env.WHO.id}:${id}` : String(id));
 function storageMax(env) {
   const mb = parseInt(env.CREATOR_STORAGE_MB, 10);
@@ -818,7 +829,7 @@ async function admin(env, url, request, cors) {
     return json({ ok: true, creators, defaults, storageMax: storageMax({ ...env, WHO: null }) }, 200, cors);
   }
   if (path === "/admin/invite" && request.method === "POST") {
-    const body = await request.json(), email = cleanEmail(body.email), name = cleanText(body.name, 60);
+    const body = await readJson(request), email = cleanEmail(body.email), name = cleanText(body.name, 60);
     if (!okEmail(email)) return json({ error: "Enter the creator's email address" }, 400, cors);
     let c = await env.DB.prepare(`SELECT id, name, status, pass_hash FROM creators WHERE email = ?1`).bind(email).first();
     if (!c) {
@@ -837,7 +848,7 @@ async function admin(env, url, request, cors) {
     return json({ ok: true, link: `${url.origin}/?invite=${code}`, expiresAt: expires, reset: !!c.pass_hash, creator: { id: c.id, email, name: c.name, status: c.status } }, 200, cors);
   }
   if (path === "/admin/creator" && request.method === "POST") {
-    const body = await request.json(), id = String(body.id || "");
+    const body = await readJson(request), id = String(body.id || "");
     const c = await env.DB.prepare(`SELECT id, status FROM creators WHERE id = ?1`).bind(id).first();
     if (!c) return json({ error: "Creator not found" }, 404, cors);
     if (body.status !== undefined) {
@@ -1014,6 +1025,47 @@ const ASSIST_SCHEMA = {
   },
   required: ["reply", "steps"],
 };
+// Caption and lyric translation: one line in, one line out, same order. Uses one AI edit from the daily allowance.
+const LANGS = { es: "Spanish", "es-MX": "Mexican Spanish", pt: "Brazilian Portuguese", fr: "French", ht: "Haitian Creole", de: "German", it: "Italian",
+  zh: "Simplified Chinese", ja: "Japanese", ko: "Korean", hi: "Hindi", ar: "Arabic", tl: "Tagalog", vi: "Vietnamese", sw: "Swahili", yo: "Yoruba", en: "English" };
+async function translate(env, body, cors) {
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const to = LANGS[body.to] ? body.to : null;
+  if (!to) return json({ error: "Pick a language to translate into" }, 400, cors);
+  const lines = (Array.isArray(body.lines) ? body.lines : []).slice(0, 400).map((x) => cleanText(x, 200));
+  if (!lines.length || !lines.some(Boolean)) return json({ error: "There are no captions or lyrics to translate yet" }, 400, cors);
+  const deny = await allowance(env, "assist");
+  if (deny) return json(deny, 429, cors);
+  const lyrics = body.kind === "lyrics";
+  const prompt = `Translate these ${lyrics ? "song lyric lines" : "video captions"} into ${LANGS[to]}.
+Rules:
+- Return exactly ${lines.length} lines, in the same order: line N of your answer translates line N below. Never merge, split, skip or add lines. An empty line stays empty.
+- Keep each line short enough to read on screen. Use natural, everyday ${LANGS[to]} a native speaker would say, not word-for-word.
+${lyrics ? "- These are lyrics: carry the meaning and feeling; don't force rhymes.\n" : ""}- Keep names of people, places, brands, songs and "McLearn Media" exactly as written. Keep hashtags and @handles unchanged.
+- If a line is already in ${LANGS[to]}, return it as it is.
+Lines (JSON array): ${JSON.stringify(lines)}`;
+  let data, lastErr;
+  for (const model of LISTEN_MODELS) {
+    const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.2,
+        responseSchema: { type: "OBJECT", properties: { lines: { type: "ARRAY", items: { type: "STRING" } } }, required: ["lines"] } } }),
+    });
+    data = await resp.json().catch(() => ({}));
+    if (resp.ok) { lastErr = null; break; }
+    lastErr = data.error || data;
+    if (resp.status !== 404) break;
+  }
+  if (lastErr) return json({ error: "Gemini couldn't translate right now. Try again in a minute.", details: lastErr }, 502, cors);
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let out; try { out = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()); } catch { out = null; }
+  const got = out && Array.isArray(out.lines) ? out.lines.map((x) => cleanText(typeof x === "string" ? x : "", 200)) : null;
+  if (!got || got.length !== lines.length) return json({ error: "The translation came back incomplete. Try again." }, 502, cors);
+  await charge(env, "assist");
+  return json({ ok: true, to, language: LANGS[to], lines: got }, 200, cors);
+}
+
 async function assist(env, body, cors) {
   if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
   const ask = cleanText(body.request, 600);
@@ -1100,6 +1152,14 @@ function bytesToB64(bytes) {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
+}
+
+// Read a JSON request body safely: broken, empty or non-object bodies are a 400 with a plain message, not a crash.
+async function readJson(request) {
+  let v;
+  try { v = await request.json(); } catch { throw Object.assign(new Error("The studio couldn't read that request. Refresh the page and try again."), { status: 400 }); }
+  if (!v || typeof v !== "object" || Array.isArray(v)) throw Object.assign(new Error("That request was missing its details. Refresh the page and try again."), { status: 400 });
+  return v;
 }
 
 function json(data, status = 200, extra = {}) {

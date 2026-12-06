@@ -28,7 +28,7 @@
 body{background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:.01em}
 h2{font-size:1.05rem;display:flex;align-items:center;gap:8px}
-h2 .n{color:var(--brand);font-size:.8rem;font-family:"Hanken Grotesk",sans-serif;letter-spacing:.12em}
+h2 .n{color:#d0663c;font-size:.8rem;font-family:"Hanken Grotesk",sans-serif;letter-spacing:.12em}
 a{color:var(--soft)}
 button,.btn,select,input,textarea{font:inherit;color:inherit}
 button,.btn{min-height:44px;padding:8px 14px;border-radius:var(--r1);border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;font-size:.86rem;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
@@ -66,6 +66,7 @@ main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid
 @media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
 .muted{color:var(--muted);font-size:.8rem}
 h3.sub{font-size:.9rem;margin:14px 0 4px}
+.trwrap{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.trline{font-size:.82rem;color:var(--soft);min-height:36px!important;padding:6px 10px!important}
 input[type=color]{width:100%;min-height:44px;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:4px}
 .logoprev{height:44px;max-width:120px;object-fit:contain;border-radius:6px;background:var(--panel2,#1c1714);padding:4px}
 .invout{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -98,7 +99,7 @@ canvas#cv{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
 .shot{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:12px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px}
 .shot.on{border-color:var(--brand)}
 @media(max-width:520px){.shot{grid-template-columns:1fr}}
-.thumb{width:120px;aspect-ratio:16/9;background:#000;border-radius:var(--r1);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5a4d43;font-weight:700;cursor:pointer;position:relative}
+.thumb{width:120px;aspect-ratio:16/9;background:#000;border-radius:var(--r1);overflow:hidden;display:flex;align-items:center;justify-content:center;color:#8a7b70;font-weight:700;cursor:pointer;position:relative}
 @media(max-width:520px){.thumb{width:100%}}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover}
 .thumb .tag{position:absolute;bottom:4px;left:4px;font-size:.62rem;background:rgba(0,0,0,.7);padding:1px 6px;border-radius:99px;color:var(--soft)}
@@ -171,6 +172,7 @@ dialog form{display:flex;flex-direction:column;gap:12px}
 .tlb{position:absolute;top:0;bottom:0;border-radius:3px;font-size:10px;line-height:18px;overflow:hidden;white-space:nowrap;padding:0 4px;color:#fff;border:1px solid rgba(0,0,0,.5)}
 .tlb.sc{background:#5a3322}.tlb.sc.has{background:#8a3a1a}.tlb.vo{background:#2d5a3c}
 .tlm{position:absolute;top:2px;bottom:2px;width:2px;background:var(--soft);opacity:.7}
+.tlbeats{position:absolute;top:0;bottom:0;width:100%;pointer-events:none}
 .tlp{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
 .tlkey{display:flex;gap:12px;font-size:.72rem;color:var(--muted)}
 .tlkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -227,8 +229,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <input type="range" id="scrub" min="0" max="199" step="0.05" value="0" aria-label="Timeline">
         <span class="tc" id="tDur">3:19</span>
       </div>
-      <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Timeline: tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tlr" id="tlScenes" style="top:4px"></div><div class="tlr" id="tlLyrics" style="top:26px"></div><div class="tlr" id="tlVoices" style="top:48px"></div><div class="tlp" id="tlPlay"></div></div>
-      <div class="tlkey"><span><i style="background:#8a3a1a"></i>Scenes</span><span><i style="background:var(--soft)"></i>Lyrics</span><span><i style="background:#2d5a3c"></i>Voices</span></div>
+      <div class="tl" id="tl" role="slider" tabindex="0" aria-label="Timeline: tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="tlbeats" id="tlBeats" hidden></div><div class="tlr" id="tlScenes" style="top:4px"></div><div class="tlr" id="tlLyrics" style="top:26px"></div><div class="tlr" id="tlVoices" style="top:48px"></div><div class="tlp" id="tlPlay"></div></div>
+      <div class="tlkey"><span><i style="background:#8a3a1a"></i>Scenes</span><span><i style="background:var(--soft)"></i>Lyrics</span><span><i style="background:#2d5a3c"></i>Voices</span><span id="tlBeatKey" hidden><i style="background:repeating-linear-gradient(90deg,#f3e2d2 0 1px,transparent 1px 3px)"></i>Beats</span></div>
       <div class="ask"><input type="text" id="askIn" maxlength="600" enterkeyhint="go" placeholder="✨ Tell the studio what to change, e.g. make every scene 3 seconds and add SUBSCRIBE at the end" aria-label="Tell the studio what to change"><button id="askBtn" class="pri">Do it</button></div>
       <div class="row" id="askOut" hidden><p class="muted" id="askMsg" role="status" style="flex:1;margin:0"></p><button id="askUndo" class="ghost">Undo that</button></div>
       <div class="row">
@@ -391,6 +393,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <div class="row"><button id="addShot">+ Scene</button><button id="genAll">Make all missing pictures</button><button id="shotCsv" class="ghost">⬇ Shot list</button></div>
       </div>
       <div class="row"><label class="btn pri">+ Add my clips &amp; photos<input type="file" id="clipsIn" accept="video/*,image/*" multiple></label><button id="splitBtn">✂ Split at playhead</button><span class="muted" id="clipsMsg" role="status">Pick several at once. They go on the timeline in order, with their own sound.</span></div>
+      <div class="row"><button id="pauseBtn">🔇 Remove pauses</button><select id="pauseLen" style="width:auto" aria-label="How tight to cut"><option value=".6">Natural cuts</option><option value=".35">Tight cuts (fast-paced)</option></select><span class="muted" id="pauseMsg" role="status">Cuts the quiet gaps out of your talking clips. Undo puts them back.</span></div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
     </section>
@@ -409,7 +412,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     <div class="panel" role="tabpanel" id="panel-voice" aria-labelledby="tab-voice" data-panel="voice" hidden>
     <section class="card" aria-labelledby="h-layers">
       <h2 id="h-layers"><span class="n">4</span> Layers: photos, clips, text &amp; stickers</h2>
-      <p class="muted">Layers sit on top of your scenes. Each new layer starts at the playhead for 3 seconds. <b>Drag a layer on the preview to move it; drag its corner dot to resize.</b></p>
+      <p class="muted">Layers sit on top of your scenes. Each new layer starts at the playhead for 3 seconds. <b>Drag a layer on the preview to move it; drag its corner dot to resize.</b> On a keyboard, the arrow keys nudge the selected layer (hold Shift for bigger steps).</p>
       <div class="row"><label class="btn pri">+ Photo or clip<input type="file" id="layerMediaIn" accept="image/*,video/*"></label><button id="addTextLayer">+ Text</button><button id="addStickerBtn" aria-expanded="false">+ Sticker</button></div>
       <div id="stickerPick" class="stickers" hidden></div>
       <div id="layers" class="layers"></div>
@@ -431,6 +434,9 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><button id="autoCaps" class="pri">✨ Auto-captions from my clips</button><label class="chk"><input type="checkbox" id="capsOn" checked> Show clip captions</label></div>
       <p class="muted" id="autoCapsMsg" role="status">AI listens to the sound of each clip that has sound on and writes timed captions. Fix any word below.</p>
       <div id="capList" class="caplist"></div>
+      <h3 class="sub">🌐 Translate captions &amp; lyrics</h3>
+      <div class="row"><select id="trLang" style="width:auto" aria-label="Translate into"></select><select id="trShow" style="width:auto" aria-label="How to show the translation"><option value="both">Under the original</option><option value="only">Instead of the original</option></select><button id="trBtn">Translate</button><button id="trClear" class="ghost" hidden>Remove translation</button></div>
+      <p class="muted" id="trMsg" role="status">Reach more viewers: AI adds your captions and lyrics in another language. Uses one AI edit.</p>
       <p class="note">Word pop lights up each word as it's sung or spoken, like TikTok and CapCut captions. Lyric words follow your tap timing; voice-over words are spread evenly across the voice, so they're close but not exact.</p>
     </section>
 
@@ -474,7 +480,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option><option value="youtubelong">YouTube video (with chapters)</option><option value="x">X</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
       <textarea id="caption" style="min-height:140px" aria-label="Post caption"></textarea>
       <span class="muted" id="capCount"></span>
-      <div class="row"><button id="capCopy">Copy caption</button><button id="srtBtn">⬇ Captions file (.srt)</button><button id="remindBtn" aria-expanded="false">📅 Remind me to post</button></div>
+      <div class="row"><button id="capCopy">Copy caption</button><button id="srtBtn">⬇ Captions file (.srt)</button><button id="srtTrBtn" hidden>⬇ Translated captions (.srt)</button><button id="remindBtn" aria-expanded="false">📅 Remind me to post</button></div>
       <div class="row" id="remindBox" hidden><label class="f" style="flex:1 1 220px">When will you post?<input type="datetime-local" id="remindAt"></label><button id="remindMake" class="pri">Add to my calendar</button></div>
       <p class="note">The captions file holds every caption, lyric line and voice-over line with its time. Upload it with your video on YouTube or Facebook so captions can be turned on or off, translated and searched.</p>
       <p class="note">TikTok and Facebook ask creators to label realistic AI-made visuals. Switch on the platform's AI-generated label when you post.</p>
@@ -885,7 +891,8 @@ function fixProject(raw) {
     if (L.kind === "sticker") Object.assign(out, { sticker: STICKERS.some((x) => x[0] === L.sticker) ? L.sticker : "subscribe", size: num(L.size, d.size, .04, .9) });
     if (L.kind === "media") Object.assign(out, { media: media(L.media, ["image", "video"]), w: num(L.w, d.w, .05, 1.2), key: { ...d.key, ...(L.key && typeof L.key === "object" ? L.key : {}) }, clipIn: num(L.clipIn, 0, 0), vol: num(L.vol, 1, 0, 1.5) });
     return out; });
-  P2.captions = arr(o.captions).map((c) => ({ ...c, id: str(c.id) || uid(), t: num(c.t, 0, 0), d: num(c.d, 1, .1, 30), line: str(c.line) })).filter((c) => c.line.trim());
+  P2.captions = arr(o.captions).map((c) => ({ ...c, id: str(c.id) || uid(), t: num(c.t, 0, 0), d: num(c.d, 1, .1, 30), line: str(c.line), ...(c.sub !== undefined ? { sub: str(c.sub) } : {}) })).filter((c) => c.line.trim());
+  P2.subLang = /^[a-z]{2}(-[A-Z]{2})?$/.test(str(o.subLang)) ? o.subLang : ""; P2.subShow = o.subShow === "only" ? "only" : "both";
   return P2;
 }
 let P = fixProject(load());
@@ -1196,7 +1203,7 @@ async function handleSong(f) {
     const ex = explain("File type not allowed"); $("audioMsg").textContent = `"${f.name}" isn't a song file. Pick an MP3, M4A or WAV.`;
     logProblem("song", `Not an audio file: ${f.name} (${f.type || "unknown type"})`, { plain: "That isn't a song file.", fix: ex.fix }); return;
   }
-  stop(); au.src = URL.createObjectURL(f); $("audioMsg").textContent = `${f.name} (playing from this device)`;
+  stop(); if (au.src && au.src.startsWith("blob:")) URL.revokeObjectURL(au.src); au.src = URL.createObjectURL(f); $("audioMsg").textContent = `${f.name} (playing from this device)`;
   P.audio = { name: f.name, r2Key: null, url: null }; save();
   if (f.size > 50 * 1024 * 1024) { toast("Song is over 50 MB — it works here but won't sync. Export an MP3 to sync."); return; }
   try { $("audioMsg").textContent = `Uploading ${f.name}…`; const d = await upload("audio", f, audioType(f));
@@ -1550,10 +1557,10 @@ function draw() {
   const vc = !inSlate && !(P.hook && t < 3) ? voCaptionAt() : null;
   const cc = !vc && !inSlate && !(P.hook && t < 3) && P.capsOn !== false ? (P.captions || []).find((c) => t >= c.t && t < c.t + c.d) : null;
   if (vc) drawCaption(vc.text, "", 1, vc.frac, { karaoke: true });
-  else if (cc) drawCaption(cc.line, "", Math.max(0, Math.min(1, (t - cc.t) / .15, (cc.t + cc.d - t) / .15)), (t - cc.t) / Math.max(.3, cc.d * .9), { karaoke: true });
+  else if (cc) drawCaption(...twoLines(cc), Math.max(0, Math.min(1, (t - cc.t) / .15, (cc.t + cc.d - t) / .15)), (t - cc.t) / Math.max(.3, cc.d * .9), { karaoke: true });
   else if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
     const a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35));
-    drawCaption(c.line, c.sub, a, (st - c.t) / Math.max(.3, c.d * .85), { big: mode === "big" }); } }
+    drawCaption(...twoLines(c), a, (st - c.t) / Math.max(.3, c.d * .85), { big: mode === "big" }); } }
   // on-screen text cards
   if (!inSlate) (P.texts || []).forEach((x) => { if (x.text && t >= x.start && t < x.end) { const a = Math.max(0, Math.min(1, (t - x.start) / .3, (x.end - t) / .3)); drawCaption(x.text, "", a, -1, { pos: x.pos || "middle", scale: x.size === "small" ? .7 : 1.25, noHighlight: true }); } });
   if (!inSlate) drawLayers("over");
@@ -1829,8 +1836,21 @@ function renderTimeline() {
   sc.replaceChildren(...P.shots.map((x, i) => { const b = document.createElement("div"); b.className = "tlb sc" + (x.media ? " has" : ""); b.style.left = pct(x.start) + "%"; b.style.width = Math.max(0.6, pct(x.end) - pct(x.start)) + "%"; b.textContent = String(i + 1); b.title = x.title; return b; }));
   const off = P.audioStart || 0;
   ly.replaceChildren(...(P.lyrics || []).filter((c) => c.t - off >= 0 && c.t - off <= D).map((c) => { const m = document.createElement("div"); m.className = "tlm"; m.style.left = pct(c.t - off) + "%"; m.title = c.line; return m; }));
+  paintBeats(D);
   vo.replaceChildren(...P.voices.filter((v) => v.media).map((v) => { const b = document.createElement("div"); b.className = "tlb vo"; b.style.left = pct(v.start) + "%"; b.style.width = Math.max(0.6, pct(v.start + v.media.seconds) - pct(v.start)) + "%"; b.textContent = "voice"; return b; }));
 }
+// Beat and bar lines behind the timeline (one gradient, not hundreds of marks, so long videos stay fast).
+function paintBeats(D) {
+  const el = $("tlBeats"), key = $("tlBeatKey"), W = $("tl").clientWidth || 300, bpm = +P.bpm;
+  const has = P.audio && bpm >= 40 && bpm <= 240 && P.bpmSource; if (!has) { el.hidden = key.hidden = true; return; }
+  const per = 60 / bpm, beatPct = (per / D) * 100, barPct = beatPct * 4, px = (W * beatPct) / 100;
+  if (px * 4 < 5) { el.hidden = key.hidden = true; return; } // too tight to see even the bars
+  const first = ((((P.beatPhase || 0) - (P.audioStart || 0)) % per) + per) % per;
+  const bar = `repeating-linear-gradient(90deg,rgba(243,226,210,.38) 0 1px,transparent 1px ${barPct}%)`;
+  el.style.backgroundImage = px >= 4 ? `${bar},repeating-linear-gradient(90deg,rgba(243,226,210,.14) 0 1px,transparent 1px ${beatPct}%)` : bar;
+  el.style.left = ((first - per * 4) / D) * 100 + "%"; el.style.width = 100 + barPct + "%"; el.hidden = key.hidden = false;
+}
+addEventListener("resize", () => { clearTimeout(paintBeats.t); paintBeats.t = setTimeout(renderTimeline, 200); });
 (() => {
   const tl = $("tl"); let dragging = false;
   const at = (e) => { const r = tl.getBoundingClientRect(); const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left; seek(Math.max(0, Math.min(1, x / r.width)) * P.duration); };
@@ -1910,24 +1930,26 @@ function canShareVideo() { try { return !!(lastBlob && navigator.canShare && nav
 $("capCopy").onclick = async () => { const tx = $("caption").value.trim(); if (!tx) return toast("Make a caption first (pick the platform above)");
   try { await navigator.clipboard.writeText(tx); toast("Caption copied"); } catch { $("caption").select(); toast("Select the caption and copy it"); } };
 // Captions file: clip captions, voice-over lines and lyrics, on the video's own clock.
-function captionCues() {
-  const cues = [], off = P.audioStart || 0, end = P.duration;
-  (P.captions || []).forEach((c) => cues.push({ a: c.t, b: c.t + c.d, text: c.line }));
+function captionCues(lang) {
+  const cues = [], off = P.audioStart || 0, end = P.duration, tr = !!P.subLang, pickT = (c) => (lang === "sub" ? c.sub || c.line : tr ? c.line : c.line + (c.sub ? "\n" + c.sub : ""));
+  (P.captions || []).forEach((c) => cues.push({ a: c.t, b: c.t + c.d, text: lang === "sub" ? c.sub || c.line : c.line }));
   P.voices.forEach((v) => { if (!v.text || !v.media || !v.media.seconds) return;
     const words = v.text.replace(/\s+/g, " ").trim().split(" "), per = v.media.seconds / words.length;
     for (let i = 0; i < words.length; i += 7) cues.push({ a: v.start + i * per, b: v.start + Math.min(words.length, i + 7) * per, text: words.slice(i, i + 7).join(" ") }); });
-  if (P.lyricMode !== "off") (P.lyrics || []).forEach((c) => cues.push({ a: c.t - off, b: c.t - off + c.d, text: c.line + (c.sub ? "\n" + c.sub : "") }));
+  if (P.lyricMode !== "off") (P.lyrics || []).forEach((c) => cues.push({ a: c.t - off, b: c.t - off + c.d, text: pickT(c) }));
   return cues.map((c) => ({ ...c, a: Math.max(0, c.a), b: Math.min(end, c.b) })).filter((c) => c.text && c.b - c.a > .05).sort((x, y) => x.a - y.a);
 }
 const srtTime = (s) => { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`; };
-function buildSrt() { return captionCues().map((c, i) => `${i + 1}\n${srtTime(c.a)} --> ${srtTime(c.b)}\n${c.text}\n`).join("\n"); }
+function buildSrt(lang) { return captionCues(lang).map((c, i) => `${i + 1}\n${srtTime(c.a)} --> ${srtTime(c.b)}\n${c.text}\n`).join("\n"); }
 $("srtBtn").onclick = () => { const srt = buildSrt(); if (!srt) return toast("No captions yet: add lyrics, voice-overs or auto-captions first");
   saveBlob(new Blob([srt], { type: "application/x-subrip" }), `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}.srt`); };
+$("srtTrBtn").onclick = () => { const srt = buildSrt("sub"); if (!srt || !P.subLang) return toast("Translate your captions first (Step 4)");
+  saveBlob(new Blob([srt], { type: "application/x-subrip" }), `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}.${P.subLang}.srt`); };
 // Posting reminder: a calendar event file that iPhone, iPad, Google and Outlook calendars all open.
 $("remindBtn").onclick = () => { const box = $("remindBox"); box.hidden = !box.hidden; $("remindBtn").setAttribute("aria-expanded", String(!box.hidden));
   if (!$("remindAt").value) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0); $("remindAt").value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } };
-const icsText = (x) => String(x || "").replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const icsText = (x) => String(x || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const icsFold = (line) => { const out = []; let rest = line; while (rest.length > 74) { out.push(rest.slice(0, 74)); rest = " " + rest.slice(74); } out.push(rest); return out.join("\r\n"); };
 function buildIcs(when) {
   const z = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), start = new Date(when), end = new Date(start.getTime() + 30 * 60000);
@@ -1983,7 +2005,7 @@ function renderTexts() {
 }
 
 // ---------- Layers: photos, clips, text and stickers on top of the scenes (Mclearn code book) ----------
-let selLayer = null, drag = null;
+let selLayer = null, drag = null, nudgeT = 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const easeBack = (x) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
 const layerName = (L) => L.kind === "text" ? (L.text || "Text") : L.kind === "sticker" ? ((STICKERS.find((x) => x[0] === L.sticker) || [null, "Sticker"])[1]) : L.media ? (L.media.type === "video" ? "Clip" : "Photo") + (L.key && L.key.on ? " (cut out)" : "") : "Empty photo/clip spot";
@@ -2212,6 +2234,7 @@ function layerRow(L, i) {
   mg.append(lab("Motion", sel(ANIMS, L.anim || "pop", (v) => { L.anim = v; save(); })),
     lab("Position", sel(SPOTS, "", (v) => { if (!v) return; const m = .12, xs = { l: m + (L.kind === "media" ? (L.w ?? .3) / 2 - .06 : .1), c: .5, r: 1 - m - (L.kind === "media" ? (L.w ?? .3) / 2 - .06 : .1) }, ys = { t: .16, c: .5, b: .8 };
       L.x = rnd2(clamp(xs[v[1]], .05, .95)); L.y = ys[v[0]]; re(); })),
+    lab("Left ↔ right", range(0, 1, .005, L.x ?? .5, (v) => { L.x = v; }, "Layer left to right")), lab("Up ↕ down", range(0, 1, .005, L.y ?? .5, (v) => { L.y = v; }, "Layer up and down")),
     lab("See-through", range(.1, 1, .05, L.opacity ?? 1, (v) => { L.opacity = v; }, "Opacity")), lab("Tilt", range(-30, 30, 1, L.rot || 0, (v) => { L.rot = v; }, "Tilt in degrees")));
   const ord = document.createElement("div"); ord.className = "row";
   const ob = (txt, fn, cls) => { const x = document.createElement("button"); x.type = "button"; x.textContent = txt; if (cls) x.className = cls; x.onclick = fn; ord.append(x); return x; };
@@ -2571,6 +2594,78 @@ $("splitBtn").onclick = () => {
   s.end = at; P.shots.push(b); save(); renderShots(); retime(); toast(`Split at ${fmt(at)}. Delete either part, or change where each starts.`);
 };
 
+// ---------- Remove pauses: cut the quiet gaps out of talking clips (works on this device, no AI) ----------
+async function decodeClip(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error("load");
+  if ((+r.headers.get("content-length") || 0) > 400 * 1048576) throw new Error("big");
+  const ab = await r.arrayBuffer(), OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const c = OC ? new OC(1, 16000, 16000) : (audioGraph(), actx); // 16 kHz is plenty for finding speech and saves phone memory
+  if (!c) throw new Error("audio");
+  return await new Promise((res, rej) => { const pr = c.decodeAudioData(ab, res, rej); if (pr && pr.catch) pr.catch(rej); });
+}
+// Quiet stretches (in clip time) at least minGap long, keeping a short cushion so words aren't clipped.
+function findPauses(buf, from, to, minGap) {
+  const sr = buf.sampleRate, hop = Math.round(sr * .02), ch = [...Array(buf.numberOfChannels)].map((_, i) => buf.getChannelData(i));
+  const a = Math.max(0, Math.floor(from * sr)), b = Math.min(buf.length, Math.floor(to * sr)), db = [];
+  for (let i = a; i + hop <= b; i += hop) { let e = 0; for (const c of ch) for (let j = i; j < i + hop; j++) e += c[j] * c[j]; db.push(10 * Math.log10(e / (hop * ch.length) + 1e-10)); }
+  if (db.length < 25) return [];
+  const so = db.slice().sort((x, y) => x - y), floor = so[Math.floor(so.length * .1)], loud = so[Math.floor(so.length * .9)];
+  if (loud - floor < 10) return []; // no clear difference between talking and quiet
+  const thr = Math.max(floor + 6, floor + (loud - floor) * .3), pad = .12, cuts = [], f0 = a / sr;
+  for (let k = 0, run = -1; k <= db.length; k++) {
+    const quiet = k < db.length && db[k] < thr;
+    if (quiet && run < 0) run = k;
+    if (!quiet && run >= 0) {
+      const s0 = f0 + run * .02, s1 = f0 + k * .02, c0 = run === 0 ? from : s0 + pad, c1 = k === db.length ? to : s1 - pad;
+      if (s1 - s0 >= minGap && c1 - c0 >= .15) cuts.push([rnd2(c0), rnd2(c1)]); run = -1;
+    }
+  }
+  return cuts;
+}
+// Cut the given clip-time stretches out of scene s; everything after moves up so nothing drifts.
+function cutScene(s, cuts) {
+  const cin = s.clipIn || 0, oldEnd = s.end, removed = cuts.reduce((x, c) => x + c[1] - c[0], 0);
+  const gone = (c) => cuts.reduce((x, [p, q]) => x + (c >= q ? q - p : c > p ? c - p : 0), 0);
+  const mapT = (T) => (T <= s.start ? T : T >= oldEnd - 1e-6 ? rnd2(T - removed) : rnd2(T - gone(cin + (T - s.start))));
+  P.shots.forEach((x) => { if (x !== s && x.start >= oldEnd - 1e-6) { x.start = rnd2(x.start - removed); x.end = rnd2(x.end - removed); } });
+  P.captions = (P.captions || []).map((c) => { const a = mapT(c.t), b = mapT(c.t + c.d); return { ...c, t: a, d: rnd2(b - a) }; }).filter((c) => c.d >= .15);
+  (P.voices || []).forEach((v) => { v.start = mapT(v.start); });
+  [...(P.layers || []), ...(P.texts || [])].forEach((L) => { const a = mapT(L.start), b = mapT(L.end); L.start = a; L.end = rnd2(Math.max(a + .3, b)); });
+  // the kept pieces of the clip become back-to-back scenes joined by hard cuts
+  const keep = []; let at = cin; for (const [p, q] of cuts) { if (p > at) keep.push([at, p]); at = Math.max(at, q); }
+  const clipEnd = cin + (oldEnd - s.start); if (clipEnd - at > .05) keep.push([at, clipEnd]);
+  const base = s.title.replace(/\s\(\d+\)$/, ""), pieces = []; let tl = s.start;
+  keep.forEach(([p, q], k) => { const x = k ? JSON.parse(JSON.stringify(s)) : s;
+    if (k) { x.id = uid(); x.job = null; x.trans = "cut"; x.title = `${base} (${k + 1})`; if (s.media.local) x.media = s.media; P.shots.push(x); }
+    x.start = rnd2(tl); tl += q - p; x.end = rnd2(tl); x.clipIn = rnd2(p); pieces.push(x); });
+  pieces[pieces.length - 1].end = rnd2(oldEnd - removed);
+  const home = (T) => (pieces.find((x) => T >= x.start && T < x.end) || pieces[0]).id;
+  (P.captions || []).forEach((c) => { if (c.sceneId === s.id) c.sceneId = home(c.t); });
+  (P.voices || []).forEach((v) => { if (v.sceneId === s.id) v.sceneId = home(v.start); });
+  P.duration = rnd2(Math.max(1, P.duration - removed));
+  return removed;
+}
+$("pauseBtn").onclick = async () => {
+  const list = P.shots.filter((x) => x.media && x.media.type === "video" && x.sound).sort((a, b) => a.start - b.start);
+  if (!list.length) return toast("Add your own clips with their sound on in Step 3 first");
+  const minGap = parseFloat($("pauseLen").value) || .6, btn = $("pauseBtn"), msg = $("pauseMsg"), bufs = new Map(), failed = [];
+  btn.disabled = true; stop(); let total = 0, cutN = 0, n = 0;
+  try {
+    for (const s of list.slice().reverse()) { // last clip first, so earlier times don't move under us
+      msg.textContent = `Listening for pauses in ${s.title} (${++n} of ${list.length})…`;
+      let buf = bufs.get(s.media.url);
+      if (!buf) { try { buf = await decodeClip(s.media.url); bufs.set(s.media.url, buf); } catch { failed.push(s.title); continue; } }
+      const cin = s.clipIn || 0, len = s.end - s.start, cuts = findPauses(buf, cin, Math.min(cin + len, buf.duration), minGap);
+      const removed = cuts.reduce((x, c) => x + c[1] - c[0], 0);
+      if (!cuts.length || len - removed < .5) continue;
+      total += cutScene(s, cuts); cutN += cuts.length;
+    }
+  } finally { btn.disabled = false; }
+  if (cutN) { save(); renderShots(); renderCaps(); renderVoices(); renderLayers(); renderTexts(); retime(); seek(0); }
+  msg.textContent = (cutN ? `Removed ${cutN} pause${cutN === 1 ? "" : "s"} (${total.toFixed(1)} s). Press ▶ Play to check; Undo puts them back.` : "No long pauses found. Try Tight cuts for a faster pace.")
+    + (failed.length ? ` Couldn't read the sound in ${failed.join(", ")} on this device.` : "");
+};
+
 // ---------- AI: time lyrics and caption clips ----------
 $("aiTime").onclick = async () => {
   if (!P.audio || !P.audio.r2Key) return toast(token ? "Add your song above first" : "Sign in and add your song first. AI timing needs the song saved in your storage.");
@@ -2610,8 +2705,35 @@ function renderCaps() {
     const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = fmt(c.t); tm.title = "Jump here"; tm.onclick = () => seek(c.t + .01);
     const i = document.createElement("input"); i.type = "text"; i.value = c.line; i.maxLength = 200; i.setAttribute("aria-label", "Caption at " + fmt(c.t)); i.onchange = () => { c.line = i.value; save(); };
     const x = document.createElement("button"); x.className = "ghost"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove caption"); x.onclick = () => { P.captions = P.captions.filter((y) => y !== c); save(); renderCaps(); };
+    if (P.subLang && c.sub !== undefined) { const i2 = document.createElement("input"); i2.type = "text"; i2.className = "trline"; i2.value = c.sub || ""; i2.maxLength = 200; i2.setAttribute("aria-label", "Translation at " + fmt(c.t)); i2.onchange = () => { c.sub = i2.value; save(); };
+      const w = document.createElement("div"); w.className = "trwrap"; w.append(i, i2); r.append(tm, w, x); return r; }
     r.append(tm, i, x); return r; }));
+  paintTranslate();
 }
+
+// ---------- Translate captions & lyrics (one AI edit) ----------
+const TR_LANGS = [["es", "Spanish"], ["es-MX", "Spanish (Mexico)"], ["pt", "Portuguese (Brazil)"], ["fr", "French"], ["ht", "Haitian Creole"], ["de", "German"], ["it", "Italian"], ["zh", "Chinese"],
+  ["ja", "Japanese"], ["ko", "Korean"], ["hi", "Hindi"], ["ar", "Arabic"], ["tl", "Tagalog"], ["vi", "Vietnamese"], ["sw", "Swahili"], ["yo", "Yoruba"], ["en", "English"]];
+const langName = (k) => (TR_LANGS.find((x) => x[0] === k) || [k, k])[1];
+$("trLang").replaceChildren(...TR_LANGS.map(([v, l]) => Object.assign(document.createElement("option"), { value: v, textContent: l }))); if (P.subLang) $("trLang").value = P.subLang;
+function twoLines(c) { return P.subShow === "only" && c.sub ? [c.sub, ""] : [c.line, c.sub || ""]; }
+function paintTranslate() { const on = !!P.subLang; $("trClear").hidden = !on; $("srtTrBtn").hidden = !on; $("trShow").value = P.subShow === "only" ? "only" : "both"; if (on) $("trLang").value = P.subLang; }
+$("trShow").onchange = (e) => { P.subShow = e.target.value; save(); };
+let trArmed = 0;
+$("trBtn").onclick = async () => {
+  if (!token) return toast("Sign in to translate. It uses one AI edit from your daily allowance.");
+  const lyr = (P.lyrics || []).filter((c) => c.line.trim()), cap = P.captions || [], items = [...cap, ...lyr];
+  if (!items.length) return toast("Add lyrics (Step 1) or auto-captions first");
+  if (!P.subLang && lyr.some((c) => c.sub) && Date.now() - trArmed > 5000) { trArmed = Date.now(); return toast("Some lyrics already have a second line you typed. Tap Translate again to replace them."); }
+  const to = $("trLang").value, btn = $("trBtn"), list = items.slice(0, 400); btn.disabled = true; $("trMsg").textContent = `Translating ${list.length} line${list.length === 1 ? "" : "s"} into ${langName(to)}…`;
+  try {
+    const { data } = await api("/translate", { method: "POST", json: { to, kind: cap.length ? "captions" : "lyrics", lines: list.map((c) => c.line) } });
+    list.forEach((c, i) => { c.sub = data.lines[i] || ""; });
+    P.subLang = to; $("lyrics").value = lyricsToText(P.lyrics); save(); renderCaps(); refreshAllowance();
+    $("trMsg").textContent = `Done: ${list.length} line${list.length === 1 ? "" : "s"} in ${langName(to)}. Press ▶ Play to check; fix any line below or in Lyrics with times.` + (items.length > 400 ? " The first 400 lines were translated." : "");
+  } catch (e) { $("trMsg").textContent = e.message; } finally { btn.disabled = false; }
+};
+$("trClear").onclick = () => { (P.captions || []).forEach((c) => { delete c.sub; }); (P.lyrics || []).forEach((c) => { c.sub = ""; }); P.subLang = ""; $("lyrics").value = lyricsToText(P.lyrics); save(); renderCaps(); $("trMsg").textContent = "Translation removed."; };
 
 // ---------- Shot list (CSV for Sheets, Excel or Numbers) ----------
 function csvCell(v) { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; }
@@ -2764,6 +2886,13 @@ document.addEventListener("keydown", (e) => {
   if (typing || e.target.closest("dialog") || mod) return;
   if (tap && (e.code === "Space" || e.key === "Enter") && !e.target.closest("button")) { e.preventDefault(); tapHit(); return; }
   if (e.target.closest(".steps,#tl")) return;
+  // a selected layer on screen: arrow keys nudge it (Shift = bigger steps), Esc lets go
+  const SL = selLayer && (P.layers || []).find((x) => x.id === selLayer && t >= x.start && t < x.end);
+  if (SL && e.key === "Escape") { selLayer = null; markLayerRows(); return; }
+  if (SL && /^Arrow(Left|Right|Up|Down)$/.test(e.key) && !e.target.closest("button,summary,details .body")) {
+    e.preventDefault(); const st = e.shiftKey ? .05 : .01, dx = { ArrowLeft: -st, ArrowRight: st }[e.key] || 0, dy = { ArrowUp: -st, ArrowDown: st }[e.key] || 0;
+    SL.x = Math.round(clamp((SL.x ?? .5) + dx, 0, 1) * 1000) / 1000; SL.y = Math.round(clamp((SL.y ?? .5) + dy, 0, 1) * 1000) / 1000;
+    clearTimeout(nudgeT); nudgeT = setTimeout(() => { save(); renderLayers(); }, 350); return; }
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); seek(t + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 5 : 1)); }
   if (e.key === "]" || e.key === "[") { const sh = P.shots.slice().sort((a, b) => a.start - b.start), i = sh.findIndex((x) => t >= x.start && t < x.end); const n = sh[Math.max(0, Math.min(sh.length - 1, i + (e.key === "]" ? 1 : -1)))]; if (n) seek(n.start + .01); }
 });
