@@ -1,9 +1,9 @@
 // McLearn Media Studio: offline support (Mclearn code book).
 // Network first, so every update shows as soon as you're online. When there's no internet,
 // the saved copy of the studio opens instead. AI, storage and project routes are never cached.
-const CACHE = "mclearn-studio-v1";
-const SHELL = ["./", "./help.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
-const SKIP = /^\/(generate|voice|upload|jobs|project|projects|health|presets|brand|media)(\/|$)/;
+const CACHE = "mclearn-studio-v2";
+const SHELL = ["./", "./help.html", "./terms.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
+const SKIP = /^\/(generate|voice|upload|jobs|project|projects|health|presets|brand|media|auth|me|admin|transcribe)(\/|$)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE)

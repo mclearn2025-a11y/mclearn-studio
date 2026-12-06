@@ -40,7 +40,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ghost{background:transparent}
 .danger{border-color:#5a2a25;color:#f1a39b}
 .rec.on{background:var(--bad);border-color:var(--bad);color:#fff}
-input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;min-height:44px}
+input[type=text],input[type=password],input[type=number],input[type=email],input[type=url],select,textarea{width:100%;color:inherit;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:10px 12px;min-height:44px}
 textarea{min-height:84px;resize:vertical;line-height:1.45}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted);font-weight:600}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
@@ -64,6 +64,17 @@ main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 60px;display:grid
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 @media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
 .muted{color:var(--muted);font-size:.8rem}
+h3.sub{font-size:.9rem;margin:14px 0 4px}
+input[type=color]{width:100%;min-height:44px;background:#0f0c0b;border:1px solid var(--line);border-radius:var(--r1);padding:4px}
+.logoprev{height:44px;max-width:120px;object-fit:contain;border-radius:6px;background:var(--panel2,#1c1714);padding:4px}
+.invout{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.crlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.crow{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.crow .lims{display:flex;flex-wrap:wrap;gap:6px}.crow .lims input{width:72px}
+.caplist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+.caprow{display:flex;gap:6px;align-items:center}.caprow input[type=text]{flex:1}.caprow .tm{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem;min-width:42px}
+@media (max-width:560px){.shot .head{flex-wrap:wrap}.shot .head input[type=text]{flex:1 1 100%}}
+.shot .mix{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.shot .mix input[type=range]{width:110px}
 .note{font-size:.78rem;color:var(--muted);background:var(--panel2);border-left:3px solid var(--brand);padding:8px 10px;border-radius:0 var(--r1) var(--r1) 0}
 
 .stage{background:#000;border:1px solid var(--line);border-radius:var(--r2);overflow:hidden;display:flex;justify-content:center}
@@ -224,6 +235,30 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <ol class="check" id="checklist"></ol>
       <div class="row"><button class="pri" id="dashNew">Start a new video</button><button id="dashHelp" class="ghost">How to use</button></div>
     </section>
+    <section class="card" id="brandCard" aria-labelledby="h-brand">
+      <h2 id="h-brand">Your brand</h2>
+      <p class="muted">Your name, link and colors go on the corner mark, the end card, covers and post captions of every video.</p>
+      <div class="grid2">
+        <label class="f">Name<input type="text" id="bkName" maxlength="60" placeholder="e.g. Tasha Creates"></label>
+        <label class="f">Handle<input type="text" id="bkHandle" maxlength="40" placeholder="@yourname" autocapitalize="off" spellcheck="false"></label>
+        <label class="f">Tagline<input type="text" id="bkTagline" maxlength="80" placeholder="e.g. Faith · Fitness · Family"></label>
+        <label class="f">Link<input type="url" id="bkLink" maxlength="200" placeholder="https://your-link" autocapitalize="off" spellcheck="false"></label>
+        <label class="f">Contact line (optional)<input type="text" id="bkContact" maxlength="100" placeholder="Bookings: you@example.com"></label>
+        <label class="f">Accent color<input type="color" id="bkColor" value="#e88a60"></label>
+      </div>
+      <div class="row"><label class="btn">Add logo<input type="file" id="bkLogoIn" accept="image/png,image/jpeg,image/webp"></label><img id="bkLogo" class="logoprev" alt="Your logo" hidden><button id="bkLogoDel" class="ghost" hidden>Remove logo</button>
+        <label class="chk"><input type="checkbox" id="bkMark" checked> Corner mark on videos</label></div>
+      <div class="row"><button id="bkSave" class="pri">Save brand</button><span class="muted" id="bkMsg" role="status"></span></div>
+    </section>
+    <section class="card" id="adminCard" aria-labelledby="h-admin" hidden>
+      <div class="row" style="justify-content:space-between"><h2 id="h-admin">Creators (invite-only beta)</h2><button id="crRefresh" class="ghost">Refresh</button></div>
+      <p class="muted">Invite a creator and they get their own projects, storage and a free daily AI allowance. You send them the link yourself. Each link works once and expires in 14 days. A new link for someone who already joined resets their password.</p>
+      <div class="grid2"><label class="f">Name<input type="text" id="invName" maxlength="60" autocomplete="off"></label><label class="f">Email<input type="email" id="invEmail" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+      <div class="row"><button id="invBtn" class="pri">Create invite link</button></div>
+      <div id="invOut" class="invout" hidden><input type="text" id="invLink" readonly aria-label="Invite link">
+        <div class="row"><button id="invCopy">Copy link</button><a id="invMail" class="btn ghost" href="#">Email it</a><a id="invText" class="btn ghost" href="#">Text it</a></div></div>
+      <div id="creatorList" class="crlist"></div>
+    </section>
     <section class="card" id="installCard" aria-labelledby="h-install" hidden>
       <h2 id="h-install">Install the studio</h2>
       <p class="muted" id="installMsg"></p>
@@ -247,7 +282,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-audio"><span class="n">1</span> Your song</h2>
       <label class="drop" id="dropZone"><input type="file" id="audioIn" accept="audio/*,.mp3,.wav,.m4a"><b>♫ Add your song</b><span>Tap to choose an MP3, M4A or WAV, or drag it here</span></label>
       <div class="row"><span class="muted" id="audioMsg">No song yet. Videos can still be made without one.</span></div>
-      <label class="f">Making a video for one of your released songs? Pick it to bring in its timed lyrics<select id="catalogSel"><option value="">Choose a song…</option><option value="who-am-i">Who Am I (Remastered) · MP</option></select></label>
+      <label class="f" id="catalogWrap">Making a video for one of your released songs? Pick it to bring in its timed lyrics<select id="catalogSel"><option value="">Choose a song…</option><option value="who-am-i">Who Am I (Remastered) · MP</option></select></label>
       <p class="muted" id="catalogMsg" role="status"></p>
       <div class="row" id="songBtns" hidden><button id="songPlay">▶ Play from the start</button><button id="songNext" class="pri">Next: time your lyrics →</button></div>
       <p class="note">Songs are saved to your McLearn storage so the project opens with sound on every device. On iPhone, songs bought or streamed in Apple Music can't be added; save your MP3 to the Files app first. MP3 or M4A works best (backup storage allows files up to 25 MB).</p>
@@ -257,7 +292,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-tap"><span class="n">1</span> Time your lyrics (the easy way)</h2>
       <p class="muted">Paste your lyrics, one line per row. Press <b>Start timing</b>; the song plays. Tap the big button the moment each line begins. No codes or numbers to type.</p>
       <label class="f">Your lyrics<textarea id="tapText" placeholder="Paste lyrics here, one line per row"></textarea></label>
-      <div class="row"><button id="tapStart" class="pri">Start timing</button><button id="tapUndo" disabled>Undo last tap</button><button id="tapStop" disabled>Finish</button></div>
+      <div class="row"><button id="tapStart" class="pri">Start timing</button><button id="tapUndo" disabled>Undo last tap</button><button id="tapStop" disabled>Finish</button><button id="aiTime">✨ Time it with AI</button></div>
+      <p class="muted" id="aiTimeMsg" role="status">Or let AI listen and time the lines for you (lyrics pasted above are matched exactly; leave the box empty and AI writes them down).</p>
       <button id="tapBtn" class="tapbig" hidden><small>Tap when this line starts</small><span id="tapNow"></span></button>
       <p class="muted" id="tapNext"></p>
       <p class="tip" id="lyrReady" hidden>These lyrics are already timed to the song. Press ▶ Play on the preview to check them. Tap <b>Start timing</b> only if you want to redo the timing.</p>
@@ -327,6 +363,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <h2 id="h-shots"><span class="n">3</span> Scenes</h2>
         <div class="row"><button id="addShot">+ Scene</button><button id="genAll">Make all missing pictures</button><button id="shotCsv" class="ghost">⬇ Shot list</button></div>
       </div>
+      <div class="row"><label class="btn pri">+ Add my clips &amp; photos<input type="file" id="clipsIn" accept="video/*,image/*" multiple></label><button id="splitBtn">✂ Split at playhead</button><span class="muted" id="clipsMsg" role="status">Pick several at once. They go on the timeline in order, with their own sound.</span></div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
     </section>
@@ -356,6 +393,9 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <label class="f">Position<select id="capPos"><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></label>
       </div>
       <label class="chk"><input type="checkbox" id="voCaps" checked> Show voice-over words as captions</label>
+      <div class="row"><button id="autoCaps" class="pri">✨ Auto-captions from my clips</button><label class="chk"><input type="checkbox" id="capsOn" checked> Show clip captions</label></div>
+      <p class="muted" id="autoCapsMsg" role="status">AI listens to the sound of each clip that has sound on and writes timed captions. Fix any word below.</p>
+      <div id="capList" class="caplist"></div>
       <p class="note">Word pop lights up each word as it's sung or spoken, like TikTok and CapCut captions. Lyric words follow your tap timing; voice-over words are spread evenly across the voice, so they're close but not exact.</p>
     </section>
 
@@ -413,12 +453,32 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
 <footer id="foot">McLearn Media LLC · Writer &amp; Executive Producer Michael Shun McLaurin · Artist MP</footer>
 
 <dialog id="keysDlg">
-  <form method="dialog" id="keysForm">
-    <h2>Studio connection</h2>
+  <form method="dialog" id="keysForm" novalidate>
+    <h2>Sign in</h2>
+    <p class="muted" id="whoLine" role="status"></p>
+    <h3 class="sub">Creators</h3>
+    <p class="muted">Use the email and password you chose when you joined with your invite link.</p>
+    <label class="f">Email<input type="email" id="loginEmail" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label class="f">Password<input type="password" id="loginPass" autocomplete="current-password"></label>
+    <div class="row"><button value="login" id="loginBtn" class="pri">Sign in</button></div>
+    <h3 class="sub">Studio owner</h3>
     <p class="muted">Enter your studio access token (the STUDIO_ACCESS_TOKEN secret). It's stored only on this device.</p>
-    <label class="f">Access token<input type="password" id="tokIn" autocomplete="off" required></label>
-    <div id="healthOut" class="muted"></div>
-    <div class="row"><button value="test" id="testBtn" class="pri">Save &amp; test</button><button value="cancel" formnovalidate class="ghost">Close</button><button value="forget" formnovalidate class="ghost danger">Forget token</button></div>
+    <label class="f">Access token<input type="password" id="tokIn" autocomplete="off"></label>
+    <div class="row"><button value="test" id="testBtn">Save &amp; test</button></div>
+    <div id="healthOut" class="muted" role="status"></div>
+    <div class="row"><button value="cancel" formnovalidate class="ghost">Close</button><button value="forget" formnovalidate class="ghost danger" id="signOutBtn">Sign out</button></div>
+  </form>
+</dialog>
+
+<dialog id="joinDlg">
+  <form method="dialog" id="joinForm" novalidate>
+    <h2 id="joinTitle">Join McLearn Media Studio</h2>
+    <p class="muted" id="joinFor"></p>
+    <label class="f">Your name<input type="text" id="joinName" maxlength="60" autocomplete="name"></label>
+    <label class="f">Choose a password (at least 10 characters)<input type="password" id="joinPass" minlength="10" autocomplete="new-password"></label>
+    <label class="chk"><input type="checkbox" id="joinAgree"> I agree to the <a href="terms.html" target="_blank" rel="noopener">beta terms</a></label>
+    <p class="muted" id="joinMsg" role="status"></p>
+    <div class="row"><button value="join" id="joinBtn" class="pri">Join the studio</button><button value="cancel" formnovalidate class="ghost">Not now</button></div>
   </form>
 </dialog>
 
@@ -442,6 +502,7 @@ let toastTimer;
 const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); };
 // ---------- Plain-language errors + Problems log ----------
 const EXPLAIN = [
+  [/sign-in ended/i, "You've been signed out.", "Tap Sign in and enter your email and password."],
   [/daily video limit/i, "You've used today's AI video limit.", "It resets at midnight Central. You can raise DAILY_VIDEO_LIMIT in wrangler.toml."],
   [/token was rejected|unauthorized/i, "Your studio password (access token) didn't match.", "Tap Settings and paste the STUDIO_ACCESS_TOKEN you set in Cloudflare."],
   [/access token first/i, "You're not connected to your studio yet.", "Tap Settings and paste your access token."],
@@ -460,6 +521,7 @@ const EXPLAIN = [
 ];
 function explain(raw) {
   raw = String(raw || "Unknown problem");
+  if (/free (AI|auto-captions)|storage is full|beta access is paused|invite link was already used|don't match|Too many tries|Finish joining|at least 10 characters|agree to the beta terms|Only the studio owner/i.test(raw)) return { plain: raw.replace(/ — .*$/, ""), fix: "" };
   const m = EXPLAIN.find(([re]) => re.test(raw));
   return m ? { plain: m[1], fix: m[2] } : { plain: raw.length > 140 ? raw.slice(0, 140) + "…" : raw, fix: "Try again. If it repeats, copy the report from Home → Problems log and send it to Claude." };
 }
@@ -525,11 +587,33 @@ const CAP_STYLES = [["classic", "Classic"], ["pop", "Word pop (TikTok style)"], 
 const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080], "2.39:1": [1920, 804] };
 
 // ---------- Brand (one source of truth from the worker) ----------
-let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/" };
-fetch(API + "/brand").then((r) => r.ok ? r.json() : null).then((b) => { if (b) { brand = { ...brand, ...b }; paintBrand(); } }).catch(() => {});
+let brand = { label: "McLearn Media LLC", artist: "MP", writerProducer: "Michael Shun McLaurin", phone: "601-808-9559", email: "mclearn2025@gmail.com", fanPage: "https://mclearn-songs.mclearn2025.workers.dev/mp/",
+  tagline: "RECORD LABEL · ARTIST MP", contact: "601-808-9559 · mclearn2025@gmail.com", color: "", watermark: true, logo: null, credit: false };
+let me = null; // who is signed in: { role: "owner" | "creator", ... } from GET /me
+const isCreator = () => !!(me && me.role === "creator"), isOwner = () => !!(me && me.role === "owner");
+fetch(API + "/brand").then((r) => r.ok ? r.json() : null).then((b) => { if (b && !me) { brand = { ...brand, ...b, tagline: `RECORD LABEL · ARTIST ${b.artist || brand.artist}`, contact: `${b.phone || brand.phone} · ${b.email || brand.email}` }; paintBrand(); fillBrandForm(); } }).catch(() => {});
+let logoImg = null;
+function setBrand(k) { // k = brand kit from the server (or this device)
+  brand = { ...brand, label: k.name || brand.label, artist: k.handle || k.name || "", fanPage: k.link || "", tagline: k.tagline || "", contact: k.contact || "",
+    color: k.color || "", watermark: k.watermark !== false, logo: k.logo || null, credit: isCreator() };
+  logoImg = null; if (brand.logo && brand.logo.url) { logoImg = new Image(); logoImg.crossOrigin = "anonymous"; logoImg.src = brand.logo.url; }
+  paintBrand(); fillBrandForm();
+}
+function fillBrandForm() {
+  if (!$("bkName")) return;
+  $("bkName").value = brand.label || ""; $("bkHandle").value = brand.artist && brand.artist !== brand.label ? brand.artist : ""; $("bkTagline").value = brand.tagline || "";
+  $("bkLink").value = brand.fanPage || ""; $("bkContact").value = brand.contact || ""; $("bkColor").value = brand.color || "#e88a60"; $("bkMark").checked = brand.watermark !== false;
+  $("bkLogo").hidden = $("bkLogoDel").hidden = !(brand.logo && brand.logo.url); if (brand.logo && brand.logo.url) $("bkLogo").src = brand.logo.url;
+}
+function brandKit() {
+  return { name: $("bkName").value.trim(), handle: $("bkHandle").value.trim(), tagline: $("bkTagline").value.trim(), link: $("bkLink").value.trim(), contact: $("bkContact").value.trim(),
+    color: $("bkColor").value === "#e88a60" ? "" : $("bkColor").value, watermark: $("bkMark").checked, logo: brand.logo };
+}
+const markText = () => { const a = (brand.artist || "").trim(), l = (brand.label || "").trim(); return a && l && a.toLowerCase() !== l.toLowerCase() ? `${a} // ${l.toUpperCase()}` : (a || l).toUpperCase(); };
 function paintBrand() {
-  $("brandLine").textContent = `${brand.label} · Music video & film suite`;
-  $("foot").textContent = `${brand.label} · Writer & Executive Producer ${brand.writerProducer} · Artist ${brand.artist} · ${brand.phone} · ${brand.email}`;
+  $("brandLine").textContent = isCreator() ? `${brand.label} · McLearn Media Studio` : `${brand.label} · Music video & film suite`;
+  $("foot").textContent = isCreator() ? "McLearn Media Studio (beta) · made by McLearn Media LLC · Brandon, Mississippi"
+    : `${brand.label} · Writer & Executive Producer ${brand.writerProducer} · Artist ${brand.artist} · ${brand.phone} · ${brand.email}`;
 }
 paintBrand();
 
@@ -548,7 +632,7 @@ async function apiRaw(path, opts = {}) {
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
   const r = await fetch(API + path, { method: opts.method || "GET", headers, body: opts.body });
   let data = {}; try { data = await r.json(); } catch {}
-  if (r.status === 401) { setConn("bad", "Token rejected"); throw new Error("Studio token was rejected — check Connection"); }
+  if (r.status === 401) { setConn("bad", token.startsWith("ms_") ? "Signed out" : "Token rejected"); throw new Error(token.startsWith("ms_") ? "Your sign-in ended — sign in again" : "Studio token was rejected — check Connection"); }
   if (!r.ok) { const d = data.details && (data.details.message || JSON.stringify(data.details).slice(0, 160)); throw new Error((data.error || `Request failed (${r.status})`) + (d ? ` — ${d}` : "")); }
   return { status: r.status, data };
 }
@@ -561,20 +645,157 @@ async function health(quiet) {
     const vp = $("vidPill"); vp.hidden = data.videosLeftToday == null; vp.textContent = `${data.videosLeftToday} AI videos left today`;
     $("healthOut").textContent = `Storage: ${data.storage} · Database: ${data.database} · Gemini key: ${data.geminiKey} · Videos left today: ${data.videosLeftToday}`;
     return data;
-  } catch (e) { if (!quiet) $("healthOut").textContent = e.message; if (token && !/rejected/.test(e.raw || e.message)) setConn("bad", "Not connected"); return null; }
+  } catch (e) { if (!quiet) $("healthOut").textContent = e.message; if (token && !/rejected|sign-in ended/.test(e.raw || e.message)) setConn("bad", "Not connected"); return null; }
 }
-function openKeys() { $("tokIn").value = token; $("keysDlg").showModal(); }
+function paintWho() {
+  $("whoLine").textContent = !token ? "Not signed in yet." : isCreator() ? `Signed in as ${me.name} (${me.email}).` : isOwner() ? "Signed in as the studio owner." : "Signed in on this device.";
+  $("signOutBtn").hidden = !token; $("keysBtn").textContent = token ? (isCreator() ? me.name.split(" ")[0] : "Settings") : "Sign in";
+}
+function openKeys() { $("tokIn").value = token && !token.startsWith("ms_") ? token : ""; paintWho(); $("keysDlg").showModal(); }
 $("keysBtn").onclick = openKeys;
+async function signedIn(newToken, msg) {
+  token = newToken; store.set(LS.tok, token); me = null;
+  const h = await health(); await loadMe(); if (h) { toast(msg); setTimeout(() => $("keysDlg").open && $("keysDlg").close(), 900); loadProjects(); resumeJobs(); }
+  return h;
+}
 $("keysForm").addEventListener("submit", async (e) => {
   const v = e.submitter && e.submitter.value;
-  if (v === "forget") { token = ""; store.del(LS.tok); setConn("", "Not connected"); $("vidPill").hidden = true; return; }
+  if (v === "forget") {
+    if (token.startsWith("ms_")) fetch(API + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(() => {});
+    token = ""; store.del(LS.tok); me = null; setConn("", "Not connected"); $("vidPill").hidden = true; applyRole(); toast("Signed out"); return;
+  }
+  if (v === "login") {
+    e.preventDefault();
+    const email = $("loginEmail").value.trim(), password = $("loginPass").value;
+    if (!email || !password) { $("healthOut").textContent = "Enter your email and password."; return; }
+    $("healthOut").textContent = "Signing in…";
+    try {
+      const r = await fetch(API + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { $("healthOut").textContent = d.error || `Sign-in failed (${r.status})`; return; }
+      $("loginPass").value = ""; await signedIn(d.token, `Welcome back, ${d.creator.name.split(" ")[0]}`);
+    } catch { $("healthOut").textContent = "Couldn't reach the studio. Check your internet."; }
+    return;
+  }
   if (v !== "test") return;
   e.preventDefault();
-  token = $("tokIn").value.trim(); store.set(LS.tok, token);
+  if (!$("tokIn").value.trim()) { $("healthOut").textContent = "Paste your access token first."; return; }
   $("healthOut").textContent = "Testing…";
-  const h = await health();
-  if (h) { toast("Studio connected"); setTimeout(() => $("keysDlg").close(), 900); }
+  await signedIn($("tokIn").value.trim(), "Studio connected");
 });
+
+// ---------- Join with an invite link ----------
+const inviteCode = new URLSearchParams(location.search).get("invite");
+async function openJoin() {
+  if (!inviteCode) return;
+  try {
+    const r = await fetch(API + "/auth/invite?code=" + encodeURIComponent(inviteCode)); const d = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(d.error || "That invite link didn't work"); history.replaceState(null, "", location.pathname); return; }
+    $("joinTitle").textContent = d.reset ? "Set a new password" : "Join McLearn Media Studio";
+    $("joinFor").textContent = d.reset ? `For ${d.email}. Choose a new password; you'll be signed out on other devices.` : `You're invited as ${d.email}. Make music videos, TikToks, Reels and films, with a free daily AI allowance.`;
+    $("joinName").value = d.name || ""; $("joinDlg").showModal();
+  } catch { toast("Couldn't open your invite. Check your internet and open the link again."); }
+}
+$("joinForm").addEventListener("submit", async (e) => {
+  if (!e.submitter || e.submitter.value !== "join") { history.replaceState(null, "", location.pathname); return; }
+  e.preventDefault();
+  if ($("joinPass").value.length < 10) { $("joinMsg").textContent = "Use a password of at least 10 characters."; return; }
+  if (!$("joinAgree").checked) { $("joinMsg").textContent = "Tick the box to agree to the beta terms."; return; }
+  $("joinMsg").textContent = "Setting up your studio…";
+  try {
+    const r = await fetch(API + "/auth/accept", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: inviteCode, name: $("joinName").value.trim(), password: $("joinPass").value, agree: true }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { $("joinMsg").textContent = d.error || `That didn't work (${r.status})`; return; }
+    history.replaceState(null, "", location.pathname); $("joinPass").value = ""; $("joinDlg").close();
+    await signedIn(d.token, `Welcome, ${d.creator.name.split(" ")[0]}! Your studio is ready.`); go("home");
+  } catch { $("joinMsg").textContent = "Couldn't reach the studio. Check your internet and try again."; }
+});
+
+// ---------- Who's signed in: owner or creator ----------
+async function loadMe() {
+  if (!token) { me = null; applyRole(); return null; }
+  try { const { data } = await api("/me", { quiet: true }); me = data; } catch { me = null; }
+  applyRole(); return me;
+}
+function applyRole() {
+  document.body.dataset.role = me ? me.role : "guest";
+  $("catalogWrap").hidden = isCreator(); if (isCreator() && $("catalogMsg")) $("catalogMsg").textContent = "";
+  $("adminCard").hidden = !isOwner(); if (isOwner()) loadCreators();
+  if (me && me.brand) setBrand(me.brand); else { paintBrand(); fillBrandForm(); }
+  renderAllowance(); paintWho();
+}
+function renderAllowance() {
+  const vp = $("vidPill"); if (!isCreator()) return;
+  const l = {}; Object.keys(me.limits).forEach((k) => l[k] = Math.max(0, me.limits[k] - (me.used[k] || 0)));
+  vp.hidden = false; vp.textContent = `Today: ${l.image} pictures · ${l.clip} clips · ${l.voice} voices · ${l.caption} captions left`;
+  vp.title = `Free daily AI allowance (resets at midnight Central). Storage: ${(me.storage.used / 1048576).toFixed(1)} of ${Math.round(me.storage.max / 1048576)} MB used.`;
+}
+async function refreshAllowance() { if (isCreator()) { try { const { data } = await api("/me", { quiet: true }); me = data; renderAllowance(); } catch {} } }
+
+// ---------- Brand kit: save, logo ----------
+$("bkSave").onclick = async () => {
+  const k = brandKit(); if (!k.name) return toast("Add a name for your brand");
+  if (k.link && !/^https?:\/\/\S+$/i.test(k.link)) return toast("The link needs to start with https://");
+  if (token && me) {
+    try { const { data } = await api("/me/brand", { method: "POST", json: { brand: k } }); me.brand = data.brand; setBrand(data.brand); $("bkMsg").textContent = "Saved. It's on every video now, on all your devices."; }
+    catch (e) { $("bkMsg").textContent = e.message; }
+  } else { store.set("mclearn.studio.brand", JSON.stringify(k)); setBrand(k); $("bkMsg").textContent = "Saved on this device. Sign in to keep it on all your devices."; }
+};
+$("bkLogoIn").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (!token) return toast("Sign in first to add a logo");
+  try { $("bkMsg").textContent = "Uploading logo…"; const png = f.type === "image/png" ? f : await toJpeg(f, 800); const d = await upload("logo", png, png.type || "image/jpeg");
+    brand.logo = { r2Key: d.r2Key, url: d.mediaUrl }; setBrand({ ...brandKit(), logo: brand.logo }); $("bkMsg").textContent = "Logo added. Tap Save brand to keep it."; }
+  catch (err) { $("bkMsg").textContent = err.message; }
+};
+$("bkLogoDel").onclick = () => { brand.logo = null; setBrand({ ...brandKit(), logo: null }); $("bkMsg").textContent = "Logo removed. Tap Save brand to keep it."; };
+["bkName", "bkHandle", "bkTagline", "bkLink", "bkContact", "bkColor", "bkMark"].forEach((id) => $(id).addEventListener("input", () => { const k = brandKit(); if (k.name) { const keep = brand.logo; setBrand({ ...k, logo: keep }); } }));
+(() => { try { const k = JSON.parse(store.get("mclearn.studio.brand") || "null"); if (k && !token) setBrand(k); } catch {} })();
+
+// ---------- Owner: invite and manage creators ----------
+const KIND_LABEL = { image: "pictures", clip: "clips", voice: "voices", caption: "captions" };
+async function loadCreators() {
+  const box = $("creatorList");
+  try {
+    const { data } = await api("/admin/creators", { quiet: true });
+    if (!data.creators.length) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: "No creators yet. Invite your first one above." })); return; }
+    box.replaceChildren(...data.creators.map((c) => creatorRow(c)));
+  } catch (e) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: e.message })); }
+}
+function creatorRow(c) {
+  const row = document.createElement("div"); row.className = "crow";
+  const head = document.createElement("div"); head.className = "row"; head.style.justifyContent = "space-between";
+  const name = document.createElement("b"); name.textContent = `${c.name} · ${c.email}`;
+  const pill = document.createElement("span"); pill.className = "pill " + (c.status === "active" ? "ok" : c.status === "paused" ? "bad" : "warn");
+  pill.textContent = c.status === "active" ? "Active" : c.status === "paused" ? "Paused" : "Invited (not joined yet)"; head.append(name, pill);
+  const use = document.createElement("span"); use.className = "muted";
+  use.textContent = "Today: " + Object.keys(KIND_LABEL).map((k) => `${c.used[k]}/${c.limits[k]} ${KIND_LABEL[k]}`).join(" · ") + ` · Storage ${(c.storage / 1048576).toFixed(1)} MB` + (c.lastSeen ? ` · Last seen ${new Date(c.lastSeen).toLocaleDateString()}` : "");
+  const lims = document.createElement("div"); lims.className = "lims";
+  const ins = {}; Object.keys(KIND_LABEL).forEach((k) => { const l = document.createElement("label"); l.className = "f"; l.textContent = KIND_LABEL[k] + "/day";
+    const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.max = "1000"; i.value = c.limits[k]; ins[k] = i; l.append(i); lims.append(l); });
+  const act = document.createElement("div"); act.className = "row";
+  const b = (txt, cls, fn) => { const x = document.createElement("button"); x.textContent = txt; if (cls) x.className = cls; x.onclick = fn; act.append(x); return x; };
+  b("Save limits", "", async () => { const limits = {}; Object.keys(ins).forEach((k) => limits[k] = ins[k].value); try { await api("/admin/creator", { method: "POST", json: { id: c.id, limits } }); toast(`Limits saved for ${c.name}`); loadCreators(); } catch (e) { toast(e.message); } });
+  b(c.status === "invited" ? "New invite link" : "Password reset link", "", () => invite(c.email, c.name));
+  if (c.status !== "invited") b(c.status === "paused" ? "Resume" : "Pause", "", async () => { try { await api("/admin/creator", { method: "POST", json: { id: c.id, status: c.status === "paused" ? "active" : "paused" } }); loadCreators(); } catch (e) { toast(e.message); } });
+  let armed = 0; const rm = b("Remove", "ghost danger", async () => {
+    if (Date.now() - armed > 5000) { armed = Date.now(); rm.textContent = "Tap again: deletes their projects and files"; setTimeout(() => rm.textContent = "Remove", 5000); return; }
+    try { await api("/admin/creator?id=" + encodeURIComponent(c.id), { method: "DELETE" }); toast(`${c.name} removed`); loadCreators(); } catch (e) { toast(e.message); } });
+  row.append(head, use, lims, act); return row;
+}
+async function invite(email, name) {
+  try {
+    const { data } = await api("/admin/invite", { method: "POST", json: { email, name } });
+    $("invOut").hidden = false; $("invLink").value = data.link;
+    const msg = `${data.reset ? "Here's your link to set a new password for" : "You're invited to"} McLearn Media Studio, the all-in-one app for making music videos, TikToks, Reels and films. Open this link on your phone or computer (it works once and expires in 14 days):\n\n${data.link}`;
+    $("invMail").href = `mailto:${encodeURIComponent(data.creator.email)}?subject=${encodeURIComponent(data.reset ? "Your McLearn Media Studio password link" : "Your invite to McLearn Media Studio")}&body=${encodeURIComponent(msg)}`;
+    $("invText").href = `sms:?&body=${encodeURIComponent(msg)}`;
+    toast(data.reset ? `Password reset link ready for ${data.creator.name}` : `Invite link ready for ${data.creator.name}`); loadCreators();
+  } catch (e) { toast(e.message); }
+}
+$("invBtn").onclick = () => { const email = $("invEmail").value.trim(), name = $("invName").value.trim(); if (!email) return toast("Enter their email"); invite(email, name); };
+$("invCopy").onclick = async () => { try { await navigator.clipboard.writeText($("invLink").value); toast("Invite link copied"); } catch { $("invLink").select(); toast("Select the link and copy it"); } };
+$("crRefresh").onclick = loadCreators;
 
 // ---------- Project state ----------
 const blank = () => ({
@@ -584,6 +805,7 @@ const blank = () => ({
   shots: [{ id: uid(), title: "SCENE 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
 let P = Object.assign(blank(), load() || {});
+P.shots.forEach((x) => { if (x.media && x.media.local) { x.media = null; x.lostLocal = true; } });
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
 let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { store.set(LS.proj, JSON.stringify(P)); const m = $("savedMsg"); if (m) m.textContent = "Saved on this device " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); renderChecklist(); renderTimeline(); commitHistory(); }, 300); }
 
@@ -597,7 +819,7 @@ function bindProject() {
   [["lookSel", LOOKS], ["capStyle", CAP_STYLES], ["motionAll", [["mixed", "Set per scene"], ...MOTIONS.slice(1)]]].forEach(([id, list]) => { const el = $(id); if (!el.options.length) list.forEach(([v, l]) => el.append(new Option(l, v))); });
   $("lookSel").value = P.look || "natural"; $("capStyle").value = P.capStyle || "classic"; $("capPos").value = P.capPos || "bottom"; $("voCaps").checked = P.voCaps !== false;
   const ms = [...new Set(P.shots.map((x) => x.motion || "auto"))]; $("motionAll").value = ms.length === 1 && ms[0] !== "auto" ? ms[0] : "mixed";
-  setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime();
+  setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime(); renderCaps();
   $("tapText").value = (P.lyrics || []).map((c) => c.line).join("\n"); renderChecklist(); renderTimeline();
   $("quality").value = P.quality || "1080"; $("coverTitle").value = P.coverTitle || (P.title || "").split("—")[0].trim();
   if (!$("scriptVoice").options.length) { VOICES.forEach(([n, d]) => $("scriptVoice").append(new Option(`${n} — ${d}`, n))); VO_STYLES.filter((x) => x[0] !== "custom").forEach(([k, l]) => $("scriptStyle").append(new Option(l, k))); $("scriptVoice").value = "Gacrux"; $("scriptStyle").value = "narrator"; }
@@ -742,6 +964,13 @@ const xLen = (txt) => txt.replace(/https?:\/\/\S+/g, "x".repeat(23)).length; // 
 function buildCaption() {
   const plat = $("capPlat").value, song = (P.title || "").split("—")[0].trim(), hook = (P.hook || "").trim();
   const tag = (x) => "#" + String(x).replace(/[^\w]/g, "");
+  if (isCreator()) { // creators: their own name and link, no record-label wording
+    const who = brand.artist || brand.label, link = brand.fanPage, ctags = [who && tag(who), TAGS[plat]].filter(Boolean).join(" ");
+    if (plat === "x") return [hook || song, link, who ? tag(who) : ""].filter(Boolean).join("\n");
+    if (plat === "youtubelong") { const ch = chapters();
+      return [`${song}${who ? ` | ${who}` : ""}`, "", brand.tagline, link ? `More: ${link}` : "", "", ...(ch.length ? ["Chapters:", ...ch, ""] : []), ctags].filter((x, i, a) => x || (i > 0 && a[i - 1])).join("\n"); }
+    return [hook || song, brand.tagline, link ? (plat === "facebook" || plat === "youtube" ? `More: ${link}` : "Link in bio") : "", "", ctags].filter((x, i, a) => x || (i > 0 && a[i - 1])).join("\n").trim();
+  }
   const tags = [tag(brand.artist), tag(brand.label.replace(/LLC/i, "")), TAGS[plat]].join(" ");
   if (plat === "x") return `${hook || `"${song}"`}, new from ${brand.artist} on ${brand.label}. Full song: ${brand.fanPage}\n#${brand.artist.replace(/\W/g, "")} #NewMusic`;
   if (plat === "youtubelong") { const ch = chapters();
@@ -932,17 +1161,29 @@ function renderShots() {
       if (v) { if (s.refs.length >= 3) { toast("Up to 3 face photos per shot"); renderShots(); return; } s.refs.push(c.r2Key); }
       else s.refs = s.refs.filter((k) => k !== c.r2Key); save(); })));
 
+    let mix = null;
+    if (s.media && s.media.type === "video") {
+      mix = document.createElement("div"); mix.className = "mix";
+      const snd = chk("Clip sound", s.sound, (v) => { s.sound = v; save(); markActive(true); });
+      const vl = document.createElement("label"); vl.className = "chk"; vl.textContent = "Loudness ";
+      const vr = document.createElement("input"); vr.type = "range"; vr.min = "0"; vr.max = "150"; vr.step = "5"; vr.value = Math.round((s.vol ?? 1) * 100); vr.setAttribute("aria-label", "Clip loudness");
+      vr.oninput = () => { s.vol = vr.value / 100; save(); markActive(true); }; vl.append(vr);
+      const ci = document.createElement("label"); ci.className = "chk"; ci.textContent = "Clip starts at (s) ";
+      const cin = numIn(s.clipIn || 0, "Clip starts at (seconds)", (v) => { s.clipIn = v; save(); markActive(true); }); cin.style.width = "80px"; ci.append(cin);
+      mix.append(snd, vl, ci);
+      if (s.media.local) { const w = document.createElement("span"); w.className = "status err"; w.textContent = "On this device only: record your video before you close the app."; mix.append(w); }
+    }
     const act = document.createElement("div"); act.className = "row";
-    const gen = document.createElement("button"); gen.className = "pri"; gen.textContent = s.media ? "Remake" : "Generate";
+    const gen = document.createElement("button"); gen.className = s.media && s.media.own ? "" : "pri"; gen.textContent = s.media ? (s.media.own ? "Replace with AI picture" : "Remake") : "Generate";
     gen.onclick = () => generate(s, gen);
     const up = document.createElement("label"); up.className = "btn"; up.textContent = "Use my own image/clip";
-    const ui = document.createElement("input"); ui.type = "file"; ui.accept = "image/*,video/mp4,video/webm"; up.append(ui);
+    const ui = document.createElement("input"); ui.type = "file"; ui.accept = "image/*,video/*"; up.append(ui);
     ui.onchange = () => ownMedia(s, ui);
-    const stt = document.createElement("span"); stt.className = "status"; stt.id = "st-" + s.id; stt.textContent = s.job ? `Video in progress… (job ${s.job})` : "";
+    const stt = document.createElement("span"); stt.className = "status"; stt.id = "st-" + s.id; stt.textContent = s.job ? `Video in progress… (job ${s.job})` : s.lostLocal ? "This clip was only on the device you added it from. Add it again." : "";
     if (s.job) stt.classList.add("busy");
     act.append(gen, up, stt);
 
-    body.append(head, pr, opts, act);
+    body.append(head, pr, opts, ...(mix ? [mix] : []), act);
     if (s.options && s.options.length > 1) {
       const lbl = document.createElement("span"); lbl.className = "muted"; lbl.textContent = "Tap the one you want:";
       const grid = document.createElement("div"); grid.className = "opts";
@@ -969,8 +1210,9 @@ async function ownMedia(s, input) {
   const f = input.files[0]; input.value = ""; if (!f) return;
   try {
     setStatus(s, "Uploading…", "busy");
-    if (f.type.startsWith("image/")) { const jpg = await toJpeg(f, 2400); const d = await upload("keyframe", jpg, "image/jpeg"); s.media = { type: "image", url: d.mediaUrl, r2Key: d.r2Key }; }
-    else { const d = await upload("clip", f, f.type || "video/mp4"); s.media = { type: "video", url: d.mediaUrl, r2Key: d.r2Key }; }
+    if (f.type.startsWith("image/")) { const jpg = await toJpeg(f, 2400); const d = await upload("keyframe", jpg, "image/jpeg"); s.media = { type: "image", url: d.mediaUrl, r2Key: d.r2Key, own: true }; }
+    else { const d = await upload("clip", f, f.type || "video/mp4"); s.media = { type: "video", url: d.mediaUrl, r2Key: d.r2Key, own: true }; if (s.sound === undefined) { s.sound = true; s.vol = 1; } }
+    s.lostLocal = false;
     save(); renderShots(); toast("Media added to " + s.title);
   } catch (e) { setStatus(s, e.message, "err"); }
 }
@@ -1068,7 +1310,7 @@ function markActive(force) {
   const s = shotAt(t); const id = s ? s.id : null; if (id === activeId && !force) return; activeId = id;
   document.querySelectorAll(".shot").forEach((el) => el.classList.toggle("on", el.dataset.id === id));
   if (activeVid && (!s || !s.media || mediaEl(s.media) !== activeVid)) { activeVid.pause(); activeVid = null; }
-  if (s && s.media && s.media.type === "video") { const v = mediaEl(s.media); activeVid = v; try { v.currentTime = (t - s.start) % (v.duration || 8); } catch {} if (playing) v.play().catch(() => {}); }
+  if (s && s.media && s.media.type === "video") { const v = mediaEl(s.media); activeVid = v; try { v.currentTime = ((s.clipIn || 0) + (t - s.start)) % (v.duration || 8); } catch {} clipSound(v, s); if (playing) v.play().catch(() => {}); }
 }
 function cover(el, scale, ox, oy) {
   const w0 = el.videoWidth || el.naturalWidth, h0 = el.videoHeight || el.naturalHeight; if (!w0 || !h0) return false;
@@ -1160,8 +1402,10 @@ function draw() {
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   // label bug
   if (cleanFrame) return;
-  ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = "rgba(246,238,230,.6)"; ctx.font = `700 ${vert ? 26 : 20}px "Hanken Grotesk",sans-serif`;
-  ctx.fillText(`${brand.artist} // ${brand.label.toUpperCase()}`, vert ? 48 : 56, vert ? 96 : 60); ctx.restore();
+  if (brand.watermark !== false) { ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = "rgba(246,238,230,.6)"; ctx.font = `700 ${vert ? 26 : 20}px "Hanken Grotesk",sans-serif`;
+    let x0 = vert ? 48 : 56; const y0 = vert ? 96 : 60;
+    if (logoImg && logoImg.complete && logoImg.naturalWidth) { const lh = vert ? 46 : 38, lw = Math.min(lh * 3, lh * logoImg.naturalWidth / logoImg.naturalHeight); ctx.globalAlpha = .8; ctx.drawImage(logoImg, x0, y0 - lh * .78, lw, lh); ctx.globalAlpha = 1; x0 += lw + 12; }
+    ctx.fillText(markText(), x0, y0); ctx.restore(); }
   // lyrics
   const slate = $("slateOn").checked ? Math.max(0, P.slateSecs ?? 6) : 0;
   const inSlate = slate > 0 && t > P.duration - slate;
@@ -1182,7 +1426,9 @@ function draw() {
   const mode = P.lyricMode || "subtitle";
   if (cleanFrame) return;
   const vc = !inSlate && !(P.hook && t < 3) ? voCaptionAt() : null;
+  const cc = !vc && !inSlate && !(P.hook && t < 3) && P.capsOn !== false ? (P.captions || []).find((c) => t >= c.t && t < c.t + c.d) : null;
   if (vc) drawCaption(vc.text, "", 1, vc.frac, { karaoke: true });
+  else if (cc) drawCaption(cc.line, "", Math.max(0, Math.min(1, (t - cc.t) / .15, (cc.t + cc.d - t) / .15)), (t - cc.t) / Math.max(.3, cc.d * .9), { karaoke: true });
   else if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
     const a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35));
     drawCaption(c.line, c.sub, a, (st - c.t) / Math.max(.3, c.d * .85), { big: mode === "big" }); } }
@@ -1192,10 +1438,13 @@ function draw() {
   if (inSlate) {
     const a = Math.min(1, (t - (P.duration - slate)) / Math.min(1.2, slate / 2)); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = a; ctx.textAlign = "center"; const cy = H / 2, big = vert ? 76 : 64;
+    if (logoImg && logoImg.complete && logoImg.naturalWidth) { const lh = big * 1.5, lw = Math.min(W * .5, lh * logoImg.naturalWidth / logoImg.naturalHeight); ctx.drawImage(logoImg, (W - lw) / 2, cy - big * .4 - big - lh - 10, lw, lh); }
     ctx.fillStyle = "#f6eee6"; ctx.font = `700 ${big}px Fraunces,Georgia,serif`; ctx.fillText(brand.label, W / 2, cy - big * .4);
-    ctx.fillStyle = "#e88a60"; ctx.font = `700 ${vert ? 32 : 26}px "Hanken Grotesk",sans-serif`; ctx.fillText(`RECORD LABEL · ARTIST ${brand.artist}`, W / 2, cy + 20);
+    const lines2 = [brand.tagline || (brand.artist && brand.artist !== brand.label ? brand.artist : "")].filter(Boolean);
+    if (lines2.length) { ctx.fillStyle = brand.color || "#e88a60"; ctx.font = `700 ${vert ? 32 : 26}px "Hanken Grotesk",sans-serif`; ctx.fillText(lines2[0], W / 2, cy + 20); }
     ctx.fillStyle = "#d8c9bb"; ctx.font = `500 ${vert ? 30 : 24}px "Hanken Grotesk",sans-serif`;
-    ctx.fillText(brand.fanPage.replace(/^https?:\/\//, ""), W / 2, cy + 80); ctx.fillText(`${brand.phone} · ${brand.email}`, W / 2, cy + 122);
+    [brand.fanPage && brand.fanPage.replace(/^https?:\/\//, ""), brand.contact].filter(Boolean).forEach((x, i) => ctx.fillText(x, W / 2, cy + 80 + i * 42));
+    if (brand.credit) { ctx.fillStyle = "rgba(216,201,187,.75)"; ctx.font = `600 ${vert ? 22 : 18}px "Hanken Grotesk",sans-serif`; ctx.fillText("Made with McLearn Media Studio", W / 2, H - (vert ? 120 : 48)); }
     ctx.restore(); }
   // TikTok / Reels safe zones: editing guide only, never recorded
   if ($("safeOn").checked && !(rec && rec.state === "recording")) {
@@ -1219,12 +1468,12 @@ function frame(now) {
   if (recCv && rec && rec.state === "recording") recCv.getContext("2d").drawImage(cv, 0, 0, recCv.width, recCv.height);
   requestAnimationFrame(frame);
 }
-let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, analyser = null, freq = null;
+let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, clipBus = null, analyser = null, freq = null;
 function audioGraph() {
   if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC();
     if (actx.createMediaStreamDestination) recDest = actx.createMediaStreamDestination();
     musicGain = actx.createGain(); voBus = actx.createGain(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .75; freq = new Uint8Array(analyser.frequencyBinCount);
-    musicGain.connect(analyser); [musicGain, voBus].forEach((n) => { n.connect(actx.destination); if (recDest) n.connect(recDest); }); }
+    clipBus = actx.createGain(); musicGain.connect(analyser); [musicGain, voBus, clipBus].forEach((n) => { n.connect(actx.destination); if (recDest) n.connect(recDest); }); }
   if (actx.state === "suspended") actx.resume();
   if (!srcNode && au.src) { try { srcNode = actx.createMediaElementSource(au); srcNode.connect(musicGain); } catch {} }
 }
@@ -1241,12 +1490,21 @@ function scheduleVoices() {
     const delay = Math.max(0, v.start - t), offset = Math.max(0, t - v.start); src.start(actx.currentTime + delay, offset); voSources.push(src); });
 }
 function stopVoices() { voSources.forEach((s) => { try { s.stop(); } catch {} }); voSources = []; }
+// Your own clips' sound: each video element is routed once into the mix (so it plays and records), loudness per scene.
+const clipNodes = new WeakMap();
+function clipSound(el, s) {
+  if (!actx || !clipBus || !el || el.tagName !== "VIDEO") return;
+  let g = clipNodes.get(el);
+  if (!g) { try { const src = actx.createMediaElementSource(el); g = actx.createGain(); g.gain.value = 0; src.connect(g); g.connect(clipBus); clipNodes.set(el, g); el.muted = false; } catch { return; } }
+  g.gain.setTargetAtTime(s && s.sound ? Math.max(0, Math.min(1.5, s.vol ?? 1)) : 0, actx.currentTime, .04);
+}
+const clipTalking = () => { const s = shotAt(t); return !!(s && s.sound && (s.vol ?? 1) > 0 && s.media && s.media.type === "video"); };
 function duckTick() {
-  if (!musicGain) return; const speaking = P.duck !== false && P.voices.some((v) => v.media && t >= v.start && t < v.start + (v.media.seconds || 0));
+  if (!musicGain) return; const speaking = P.duck !== false && (P.voices.some((v) => v.media && t >= v.start && t < v.start + (v.media.seconds || 0)) || clipTalking());
   musicGain.gain.setTargetAtTime(speaking ? 0.28 : 1, actx.currentTime, 0.12);
 }
 async function play() {
-  audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause";
+  audioGraph(); playing = true; $("playBtn").textContent = "❚❚ Pause"; markActive(true);
   if (au.src) { try { au.currentTime = (P.audioStart || 0) + t; } catch {} au.play().catch(() => toast("Tap Play again to start the sound")); }
   if (activeVid) activeVid.play().catch(() => {});
   if (actx && P.voices.some((v) => v.media)) { await loadVoBuffers(); if (playing) scheduleVoices(); }
@@ -1520,7 +1778,7 @@ $("coverMake").onclick = async () => {
   const words = title.split(/\s+/), lines = []; let line = ""; words.forEach((w) => { const tl = line ? line + " " + w : w; if (g.measureText(tl).width > cw * .88 && line) { lines.push(line); line = w; } else line = tl; }); if (line) lines.push(line);
   const lh = size * 1.05, yEnd = ch * (W > H ? .9 : .86), y0 = yEnd - (lines.length - 1) * lh;
   lines.slice(0, 3).forEach((l, i) => { g.lineWidth = size * .14; g.strokeStyle = "rgba(0,0,0,.9)"; g.strokeText(l, cw / 2, y0 + i * lh); g.fillStyle = i === 0 ? "#ffd34d" : "#ffffff"; g.fillText(l, cw / 2, y0 + i * lh); });
-  g.font = `700 ${Math.round(size * .32)}px "Hanken Grotesk",sans-serif`; g.fillStyle = "#e88a60"; g.fillText(`${brand.artist} · ${brand.label.toUpperCase()}`, cw / 2, y0 - size * 1.05);
+  g.font = `700 ${Math.round(size * .32)}px "Hanken Grotesk",sans-serif`; g.fillStyle = "#e88a60"; g.fillText(markText().replace(" // ", " · "), cw / 2, y0 - size * 1.05);
   coverBlob = await new Promise((r) => c.toBlob(r, "image/png"));
   const img = $("coverImg"); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(coverBlob); img.hidden = false; $("coverSave").hidden = false; toast(`Cover made: ${cw}×${ch}`);
 };
@@ -1653,6 +1911,92 @@ $("scriptFile").onchange = async (e) => {
   } catch (err) { toast(err.message || "Couldn't read that file"); }
 };
 
+// ---------- Your own clips: add many at once, split, keep their sound ----------
+function videoSeconds(f) {
+  return new Promise((res) => { const v = document.createElement("video"), u = URL.createObjectURL(f); let done = false;
+    const end = (x) => { if (done) return; done = true; URL.revokeObjectURL(u); res(x); };
+    v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => end(isFinite(v.duration) && v.duration > 0 ? v.duration : 5); v.onerror = () => end(5); setTimeout(() => end(5), 8000); v.src = u; });
+}
+const tooBigToStore = (m) => /too big|over \d+ MB|storage is full|not connected|sign in|access token|Failed to fetch|NetworkError|Load failed/i.test(m);
+$("clipsIn").onchange = async (e) => {
+  const files = [...e.target.files].slice(0, 40); e.target.value = ""; if (!files.length) return;
+  if (P.shots.length === 1 && !P.shots[0].media && !(P.shots[0].prompt || "").trim()) P.shots = [];
+  let t0 = P.shots.length ? Math.max(...P.shots.map((x) => x.end)) : 0, added = 0, local = 0;
+  for (const [i, f] of files.entries()) {
+    $("clipsMsg").textContent = `Adding ${i + 1} of ${files.length}: ${f.name}…`;
+    try {
+      const isImg = (f.type || "").startsWith("image/"), secs = isImg ? 3 : await videoSeconds(f); let media;
+      if (isImg) {
+        const jpg = await toJpeg(f, 2400);
+        if (token) { try { const d = await upload("keyframe", jpg, "image/jpeg"); media = { type: "image", url: d.mediaUrl, r2Key: d.r2Key, own: true }; } catch (err) { if (!tooBigToStore(err.message)) throw err; } }
+        if (!media) { media = { type: "image", url: URL.createObjectURL(jpg), local: true, own: true }; local++; }
+      } else {
+        if (token) { try { const d = await upload("clip", f, f.type || "video/mp4"); media = { type: "video", url: d.mediaUrl, r2Key: d.r2Key, own: true }; } catch (err) { if (!tooBigToStore(err.message)) throw err; } }
+        if (!media) { media = { type: "video", url: URL.createObjectURL(f), local: true, own: true }; local++; }
+      }
+      const len = Math.max(.5, Math.min(600, Math.round(secs * 100) / 100));
+      P.shots.push({ id: uid(), title: f.name.replace(/\.[^.]+$/, "").slice(0, 60) || `Clip ${added + 1}`, start: rnd2(t0), end: rnd2(t0 + len), prompt: "", model: "gemini-3.1-flash-image",
+        useCharacter: false, refs: [], media, job: null, sound: !isImg, vol: 1, clipIn: 0, motion: isImg ? "auto" : "still", trans: added || t0 ? "cut" : "fade" });
+      t0 += len; added++;
+    } catch (err) { toast(`${f.name}: ${err.message}`); }
+  }
+  if (!P.shots.length) P.shots = blank().shots;
+  if (added) { const slate = $("slateOn").checked ? Math.max(0, P.slateSecs ?? 6) : 0; P.duration = rnd2(t0 + slate); const last = P.shots.reduce((a, b) => (b.end > a.end ? b : a)); last.end = P.duration; }
+  save(); renderShots(); retime();
+  $("clipsMsg").textContent = added ? `${added} added to the timeline (${fmt(t0)}).` + (local ? ` ${local} too big to save to your storage: they play from this device, so record your video before closing the app.` : "") + " Turn on Auto-captions in Step 4 to caption what's said." : "Nothing was added.";
+};
+$("splitBtn").onclick = () => {
+  const s = shotAt(t); if (!s) return toast("Move the playhead onto a scene first");
+  if (t - s.start < .3 || s.end - t < .3) return toast("Move the playhead further inside the scene to split it");
+  const at = rnd2(t), b = JSON.parse(JSON.stringify(s)), base = s.title.replace(/\s\(\d+\)$/, "");
+  b.id = uid(); b.start = at; b.job = null; b.title = `${base} (${P.shots.filter((x) => x.title.replace(/\s\(\d+\)$/, "") === base).length + 1})`;
+  if (s.media && s.media.type === "video") b.clipIn = rnd2((s.clipIn || 0) + (at - s.start));
+  if (s.media && s.media.local) b.media = s.media;
+  s.end = at; P.shots.push(b); save(); renderShots(); retime(); toast(`Split at ${fmt(at)}. Delete either part, or change where each starts.`);
+};
+
+// ---------- AI: time lyrics and caption clips ----------
+$("aiTime").onclick = async () => {
+  if (!P.audio || !P.audio.r2Key) return toast(token ? "Add your song above first" : "Sign in and add your song first. AI timing needs the song saved in your storage.");
+  const btn = $("aiTime"), known = $("tapText").value.trim(); btn.disabled = true;
+  $("aiTimeMsg").textContent = "Listening to your song… this usually takes 20 to 90 seconds.";
+  try {
+    const { data } = await api("/transcribe", { method: "POST", json: { r2Key: P.audio.r2Key, mode: "lyrics", lyrics: known } });
+    P.lyrics = data.lines.map((l) => ({ t: l.start, d: rnd2(Math.max(.4, l.end - l.start)), line: l.text, sub: "" }));
+    if (!known) $("tapText").value = data.lines.map((l) => l.text).join("\n");
+    $("lyrics").value = lyricsToText(P.lyrics); fillStartLines(); save(); renderTimeline();
+    $("aiTimeMsg").textContent = `${P.lyrics.length} lines timed by AI${known ? " to your lyrics" : ""}. Press ▶ Play to check. If a line is early or late, fix its time in Lyrics with times below.`;
+    refreshAllowance();
+  } catch (e) { $("aiTimeMsg").textContent = e.message; } finally { btn.disabled = false; }
+};
+$("autoCaps").onclick = async () => {
+  const clips = P.shots.filter((x) => x.media && x.media.type === "video" && x.sound);
+  if (!clips.length) return toast(P.voices.length ? "Voice-overs already show as captions. Add clips with sound to caption them." : "Add your own clips (with sound on) in Step 3 first");
+  const stored = clips.filter((x) => x.media.r2Key); if (!stored.length) return toast("These clips are only on this device. Sign in and add them again so AI can listen to them.");
+  const btn = $("autoCaps"); btn.disabled = true; let n = 0, made = 0;
+  try {
+    for (const s of stored) {
+      $("autoCapsMsg").textContent = `Listening to ${s.title} (${++n} of ${stored.length})…`;
+      const { data } = await api("/transcribe", { method: "POST", json: { r2Key: s.media.r2Key, mode: "captions" } }).catch((e) => { if (/No speech/.test(e.message)) return { data: { lines: [] } }; throw e; });
+      const cin = s.clipIn || 0, len = s.end - s.start;
+      const cues = data.lines.filter((l) => l.end > cin && l.start < cin + len).map((l) => {
+        const a = Math.max(s.start, s.start + l.start - cin), b = Math.min(s.end, s.start + l.end - cin);
+        return { id: uid(), sceneId: s.id, t: rnd2(a), d: rnd2(Math.max(.3, b - a)), line: l.text }; });
+      P.captions = [...(P.captions || []).filter((c) => c.sceneId !== s.id), ...cues].sort((x, y) => x.t - y.t); made += cues.length;
+    }
+    save(); renderCaps(); $("autoCapsMsg").textContent = `${made} captions made from ${stored.length} clip${stored.length === 1 ? "" : "s"}. Press ▶ Play to check; fix any word below.` + (clips.length > stored.length ? ` ${clips.length - stored.length} clip(s) only on this device were skipped.` : "");
+  } catch (e) { save(); renderCaps(); $("autoCapsMsg").textContent = e.message; } finally { btn.disabled = false; refreshAllowance(); }
+};
+$("capsOn").onchange = (e) => { P.capsOn = e.target.checked; save(); };
+function renderCaps() {
+  const box = $("capList"), list = P.captions || []; $("capsOn").checked = P.capsOn !== false;
+  box.replaceChildren(...list.slice(0, 400).map((c) => { const r = document.createElement("div"); r.className = "caprow";
+    const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = fmt(c.t); tm.title = "Jump here"; tm.onclick = () => seek(c.t + .01);
+    const i = document.createElement("input"); i.type = "text"; i.value = c.line; i.maxLength = 200; i.setAttribute("aria-label", "Caption at " + fmt(c.t)); i.onchange = () => { c.line = i.value; save(); };
+    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove caption"); x.onclick = () => { P.captions = P.captions.filter((y) => y !== c); save(); renderCaps(); };
+    r.append(tm, i, x); return r; }));
+}
+
 // ---------- Shot list (CSV for Sheets, Excel or Numbers) ----------
 function csvCell(v) { let x = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n\r]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; }
 function shotListCsv() {
@@ -1661,9 +2005,10 @@ function shotListCsv() {
   P.shots.slice().sort((a, b) => a.start - b.start).forEach((x, i) => {
     const vo = P.voices.filter((v) => v.text && (v.sceneId ? v.sceneId === x.id : v.start >= x.start && v.start < x.end)).sort((a, b) => a.start - b.start)
       .map((v) => `${v.speaker || (v.sceneId ? "NARRATOR" : "VOICE-OVER")} (${v.voice}): ${v.text}`).join("\n");
+    const said = (P.captions || []).filter((c) => c.sceneId === x.id).map((c) => c.line).join(" ");
     const ly = P.lyricMode === "off" ? "" : (P.lyrics || []).filter((c) => c.t - off >= x.start && c.t - off < x.end).map((c) => c.line).join("\n");
     rows.push([i + 1, x.title, fmt(x.start), fmt(x.end), (x.end - x.start).toFixed(1), (x.prompt || "").trim(), (x.model || "").startsWith("gemini-omni") ? "Video clip" : "Picture", x.media ? "Yes" : "No",
-      lab(MOTIONS, x.motion, "auto"), lab(TRANS, x.trans, "fade"), x.useCharacter ? "Yes" : "No", vo, ly]);
+      lab(MOTIONS, x.motion, "auto"), lab(TRANS, x.trans, "fade"), x.useCharacter ? "Yes" : "No", [vo, said && `CLIP: ${said}`].filter(Boolean).join("\n"), ly]);
   });
   return "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
@@ -1801,7 +2146,7 @@ requestAnimationFrame(frame);
 renderProblems(); paintUndo();
 let startStep = "home"; try { startStep = localStorage.getItem("mclearn.studio.step") || "home"; } catch {}
 go(startStep);
-runSystemCheck().then(() => { if (token) { resumeJobs(); loadProjects(); } });
+runSystemCheck().then(() => { if (token) { resumeJobs(); loadProjects(); loadMe(); } else applyRole(); openJoin(); });
 })();
 </script>
 </body>

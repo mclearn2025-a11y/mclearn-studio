@@ -36,6 +36,13 @@ WRITER = "Michael Shun McLaurin"
 CONTACT_PHONE = "601-808-9559"
 CONTACT_EMAIL = "mclearn2025@gmail.com"
 FAN_URL = "https://mclearn-songs.mclearn2025.workers.dev/mp/"
+# Creator beta: free AI allowance per creator per day (Central time). You can change one creator's numbers in the studio.
+CREATOR_DAILY_IMAGES = "25"
+CREATOR_DAILY_CLIPS = "2"
+CREATOR_DAILY_VOICES = "20"
+CREATOR_DAILY_CAPTIONS = "6"
+# Storage per creator in MB. Leave it out for the default: 2048 with R2, 100 on the KV backup.
+# CREATOR_STORAGE_MB = "2048"
 
 # Secrets (set in Cloudflare dashboard -> studio-api -> Settings -> Variables and Secrets):
 #   GEMINI_API_KEY       your Google AI Studio key

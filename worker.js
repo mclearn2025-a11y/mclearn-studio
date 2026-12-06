@@ -22,9 +22,10 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     try {
+      await migrate(env);
       // PUBLIC: stored media. File names are random, so links can go straight into <img>/<video>.
       if (url.pathname.startsWith("/media/") && request.method === "GET") {
-        return serveMedia(env, decodeURIComponent(url.pathname.slice(7)), request, cors);
+        return await serveMedia(env, decodeURIComponent(url.pathname.slice(7)), request, cors);
       }
 
       // PUBLIC: one source of truth for label/contact info shown in every app and end-slate.
@@ -32,10 +33,28 @@ export default {
         return json(brand(env), 200, { ...cors, "Cache-Control": "public, max-age=300" });
       }
 
-      // Everything below needs the studio token.
-      if (!(await authorized(request, env))) {
-        return json({ error: "Unauthorized McLearn Studio token" }, 401, cors);
+      // PUBLIC: invite-only creator beta (join with an invite link, then sign in).
+      if (url.pathname === "/auth/invite" && request.method === "GET") return await inviteInfo(env, url, cors);
+      if (url.pathname === "/auth/accept" && request.method === "POST") return await acceptInvite(env, await request.json(), cors);
+      if (url.pathname === "/auth/login" && request.method === "POST") return await login(env, await request.json(), cors);
+
+      // Everything below needs the owner's studio token or a creator's sign-in.
+      const who = await identify(request, env);
+      if (!who) return json({ error: "Unauthorized McLearn Studio token" }, 401, cors);
+      if (who.role === "paused") return json({ error: "Your beta access is paused. Contact McLearn Media." }, 403, cors);
+      env = { ...env, WHO: who };
+
+      if (url.pathname === "/auth/logout" && request.method === "POST") {
+        if (who.role === "creator") await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?1`).bind(who.tokenHash).run();
+        return json({ ok: true }, 200, cors);
       }
+      if (url.pathname === "/me" && request.method === "GET") return await me(env, cors);
+      if (url.pathname === "/me/brand" && request.method === "POST") return await saveBrand(env, await request.json(), cors);
+      if (url.pathname.startsWith("/admin/")) {
+        if (who.role !== "owner") return json({ error: "Only the studio owner can do that" }, 403, cors);
+        return await admin(env, url, request, cors);
+      }
+      if (url.pathname === "/transcribe" && request.method === "POST") return await transcribe(env, await request.json(), cors);
 
       if (url.pathname === "/health" && request.method === "GET") {
         return json(
@@ -47,6 +66,8 @@ export default {
             database: env.DB ? "ready" : "missing",
             geminiKey: env.GEMINI_API_KEY ? "set" : "missing",
             videosLeftToday: env.DB ? await videosLeft(env) : null,
+            role: who.role,
+            ...(who.role === "creator" ? { name: who.name, leftToday: await leftToday(env) } : {}),
           },
           200,
           cors
@@ -70,57 +91,70 @@ export default {
         // Real face lock: cast photos uploaded to R2 are sent to the model as reference images.
         const refs = await loadReferences(env, body.references);
 
-        if (IMAGE_MODELS.includes(model)) return generateImage(env, url, model, finalPrompt, aspectRatio, faceLock, refs, cors, body.variations);
+        if (IMAGE_MODELS.includes(model)) {
+          const deny = await allowance(env, "image", Math.min(4, Math.max(1, parseInt(body.variations, 10) || 1)));
+          if (deny) return json(deny, 429, cors);
+          return await generateImage(env, url, model, finalPrompt, aspectRatio, faceLock, refs, cors, body.variations);
+        }
         if (VIDEO_MODELS.includes(model)) {
+          const deny = await allowance(env, "clip");
+          if (deny) return json(deny, 429, cors);
           const videoAspect = ["9:16", "4:5", "3:4", "1:1"].includes(aspectRatio) ? "9:16" : "16:9"; // Omni makes 16:9 or 9:16; square/portrait crop from 9:16
-          return generateVideo(env, url, model, finalPrompt, videoAspect, body.resolution, faceLock, refs, cors);
+          return await generateVideo(env, url, model, finalPrompt, videoAspect, body.resolution, faceLock, refs, cors);
         }
         return json({ error: `Unsupported model: ${model}`, supported: [...IMAGE_MODELS, ...VIDEO_MODELS] }, 400, cors);
       }
 
       // AI voice-over (Gemini TTS) -> WAV saved to storage.
       if (url.pathname === "/voice" && request.method === "POST") {
-        return voiceOver(env, url, await request.json(), cors);
+        const deny = await allowance(env, "voice");
+        if (deny) return json(deny, 429, cors);
+        return await voiceOver(env, url, await request.json(), cors);
       }
 
       // Upload cast photos, audio stems or clips straight to R2 (raw file body).
       if (url.pathname === "/upload" && request.method === "POST") {
-        return upload(env, url, request, cors);
+        return await upload(env, url, request, cors);
       }
 
       // Ready-made project template built from the "Who Am I (Remastered)" Video Engine.
-      if (url.pathname === "/presets/who-am-i" && request.method === "GET") {
+      if (url.pathname === "/presets/who-am-i" && request.method === "GET" && who.role === "owner") {
         return json({ ok: true, preset: WHO_AM_I }, 200, cors);
       }
 
       if (url.pathname.startsWith("/jobs/") && request.method === "GET") {
-        return pollJob(env, url, decodeURIComponent(url.pathname.slice(6)), cors);
+        return await pollJob(env, url, decodeURIComponent(url.pathname.slice(6)), cors);
       }
 
       if (url.pathname === "/project" && request.method === "POST") {
         const { projectId = "master", payload } = await request.json();
         if (payload === undefined) return json({ error: "payload is required" }, 400, cors);
+        const text = JSON.stringify(payload);
+        if (text.length > 900000) return json({ error: "This project is too big to save to the cloud (over 900 KB)" }, 413, cors);
         const now = Date.now();
         await env.DB.prepare(
           `INSERT INTO studio_projects (id, payload, updated_at) VALUES (?1, ?2, ?3)
            ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`
-        ).bind(String(projectId), JSON.stringify(payload), now).run();
+        ).bind(projectKey(env, projectId), text, now).run();
         return json({ ok: true, projectId, syncedAt: now }, 200, cors);
       }
 
       if (url.pathname === "/project" && request.method === "GET") {
         const projectId = url.searchParams.get("id") || "master";
         const row = await env.DB.prepare(`SELECT payload, updated_at FROM studio_projects WHERE id = ?1`)
-          .bind(projectId)
+          .bind(projectKey(env, projectId))
           .first();
         if (!row) return json({ error: "Project not found" }, 404, cors);
         return json({ ok: true, projectId, payload: JSON.parse(row.payload), updatedAt: row.updated_at }, 200, cors);
       }
 
       if (url.pathname === "/projects" && request.method === "GET") {
-        const { results } = await env.DB.prepare(
-          `SELECT id, updated_at, json_extract(payload, '$.title') AS title, json_extract(payload, '$.type') AS type FROM studio_projects ORDER BY updated_at DESC LIMIT 100`
-        ).all();
+        const cols = `updated_at, json_extract(payload, '$.title') AS title, json_extract(payload, '$.type') AS type`;
+        const pre = projectKey(env, "");
+        const { results } = pre
+          ? await env.DB.prepare(`SELECT substr(id, ?2) AS id, ${cols} FROM studio_projects WHERE substr(id, 1, ?3) = ?1 ORDER BY updated_at DESC LIMIT 100`)
+              .bind(pre, pre.length + 1, pre.length).all()
+          : await env.DB.prepare(`SELECT id, ${cols} FROM studio_projects WHERE substr(id, 1, 2) != 'c:' ORDER BY updated_at DESC LIMIT 100`).all();
         return json({ ok: true, projects: results }, 200, cors);
       }
 
@@ -128,13 +162,13 @@ export default {
       if (url.pathname === "/project" && request.method === "DELETE") {
         const projectId = url.searchParams.get("id");
         if (!projectId) return json({ error: "Project id is required" }, 400, cors);
-        await env.DB.prepare(`DELETE FROM studio_projects WHERE id = ?1`).bind(projectId).run();
+        await env.DB.prepare(`DELETE FROM studio_projects WHERE id = ?1`).bind(projectKey(env, projectId)).run();
         return json({ ok: true, removed: projectId }, 200, cors);
       }
 
       return json({ error: "Route not found" }, 404, cors);
     } catch (err) {
-      return json({ error: err.message || "Server error" }, 500, cors);
+      return json({ error: err.message || "Server error" }, err.status || 500, cors);
     }
   },
 };
@@ -153,6 +187,7 @@ async function generateImage(env, url, model, prompt, aspectRatio, faceLock, ref
     return json({ error: why?.message || "No image returned from Gemini", details: why?.details }, 502, cors);
   }
   const failed = results.length - options.length;
+  await charge(env, "image", options.length);
   return json({ ok: true, type: "image", model, faceLock, referencesUsed: refs.length, ...options[0], options, failed }, 200, cors);
 }
 
@@ -171,7 +206,7 @@ async function oneImage(env, url, model, prompt, aspectRatio, refs) {
   const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
   if (!part) throw Object.assign(new Error("No image returned from Gemini"), { details: data });
   const mime = part.inlineData.mimeType || "image/png";
-  const key = `keyframes/${Date.now()}-${crypto.randomUUID()}.${mime.includes("jpeg") ? "jpg" : "png"}`;
+  const key = mediaKey(env, "keyframes", mime.includes("jpeg") ? "jpg" : "png");
   await putMedia(env, key, b64ToBytes(part.inlineData.data), mime);
   return { r2Key: key, mediaUrl: `${url.origin}/media/${key}` };
 }
@@ -203,6 +238,7 @@ async function generateVideo(env, url, model, prompt, aspectRatio, resolution, f
   if (!resp.ok) return json({ error: "Gemini video request failed", details: data.error || data }, 502, cors);
 
   await countVideo(env); // only charged attempts count against the limit
+  await charge(env, "clip");
 
   const saved = await saveVideoIfReady(env, url, data);
   if (saved) return json({ ok: true, type: "video", status: "completed", jobId: data.id, faceLock, ...saved }, 200, cors);
@@ -251,7 +287,7 @@ async function saveVideoIfReady(env, url, data) {
     return null;
   }
 
-  const key = `clips/${Date.now()}-${crypto.randomUUID()}.mp4`;
+  const key = mediaKey(env, "clips", "mp4");
   await putMedia(env, key, bytes, video.mime_type || "video/mp4");
   if (data.id) {
     await env.DB.prepare(`INSERT OR REPLACE INTO video_jobs (id, r2_key, created_at) VALUES (?1, ?2, ?3)`)
@@ -291,17 +327,24 @@ function storageKind(env) {
 }
 
 function maxFile(env) {
-  return storageKind(env) === "r2" ? 50 * 1024 * 1024 : KV_MAX;
+  return storageKind(env) === "r2" ? 95 * 1024 * 1024 : KV_MAX; // a Worker request tops out at 100 MB
 }
 
 async function putMedia(env, key, bytes, type) {
   const kind = storageKind(env);
-  if (kind === "r2") return env.MEDIA_BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
-  if (kind === "kv") {
-    if (bytes.length > KV_MAX) throw new Error("File is over 25 MB — turn on R2 storage for bigger files");
-    return env.MEDIA_KV.put(key, bytes, { metadata: { type, size: bytes.length } });
+  const who = env.WHO;
+  if (who?.role === "creator" && who.storage + bytes.length > storageMax(env)) {
+    throw Object.assign(new Error(`Your storage is full (${Math.round(storageMax(env) / 1048576)} MB). Delete old projects or ask McLearn Media for more room.`), { status: 413 });
   }
-  throw new Error("Media storage is not connected yet");
+  if (kind === "r2") await env.MEDIA_BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
+  else if (kind === "kv") {
+    if (bytes.length > KV_MAX) throw new Error("File is over 25 MB — turn on R2 storage for bigger files");
+    await env.MEDIA_KV.put(key, bytes, { metadata: { type, size: bytes.length } });
+  } else throw new Error("Media storage is not connected yet");
+  if (who?.role === "creator") {
+    await env.DB.prepare(`UPDATE creators SET storage_bytes = storage_bytes + ?2 WHERE id = ?1`).bind(who.id, bytes.length).run();
+    who.storage += bytes.length;
+  }
 }
 
 // Returns { size, type, etag, body (stream or bytes), range? } or null.
@@ -370,22 +413,22 @@ function requireStorage(env) {
   if (!storageKind(env)) throw new Error("Media storage is not connected yet");
 }
 
-const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips", voice: "voice" };
+const UPLOAD_KINDS = { cast: "cast", audio: "audio", keyframe: "keyframes", clip: "clips", voice: "voice", logo: "logos" };
 
 async function upload(env, url, request, cors) {
   requireStorage(env);
   const kind = UPLOAD_KINDS[url.searchParams.get("kind") || "cast"];
-  if (!kind) return json({ error: "kind must be cast, audio, keyframe, clip or voice" }, 400, cors);
+  if (!kind) return json({ error: "kind must be cast, audio, keyframe, clip, voice or logo" }, 400, cors);
   const type = (request.headers.get("Content-Type") || "").split(";")[0].trim();
-  if (!/^(image\/(png|jpeg|webp|heic)|audio\/(mpeg|mp3|wav|x-wav|mp4|x-m4a|aac)|video\/(mp4|webm))$/.test(type)) {
+  if (!/^(image\/(png|jpeg|webp|heic)|audio\/(mpeg|mp3|wav|x-wav|mp4|x-m4a|aac)|video\/(mp4|webm|quicktime))$/.test(type)) {
     return json({ error: `File type not allowed: ${type || "unknown"}` }, 415, cors);
   }
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (!bytes.length) return json({ error: "Empty file" }, 400, cors);
   const max = maxFile(env);
   if (bytes.length > max) return json({ error: `File is over ${max / 1048576} MB` }, 413, cors);
-  const ext = type.split("/")[1].replace("mpeg", "mp3").replace("x-", "").replace("jpeg", "jpg");
-  const key = `${kind}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  const ext = type.split("/")[1].replace("mpeg", "mp3").replace("x-", "").replace("jpeg", "jpg").replace("quicktime", "mov");
+  const key = mediaKey(env, kind, ext);
   await putMedia(env, key, bytes, type);
   return json({ ok: true, r2Key: key, mediaUrl: `${url.origin}/media/${key}`, bytes: bytes.length, storage: storageKind(env) }, 200, cors);
 }
@@ -396,7 +439,8 @@ async function loadReferences(env, keys) {
   requireStorage(env);
   const out = [];
   for (const key of keys.slice(0, 3)) {
-    if (typeof key !== "string" || key.includes("..") || !/^(cast|keyframes)\//.test(key)) continue;
+    const pre = ownPrefix(env);
+    if (typeof key !== "string" || key.includes("..") || !key.startsWith(pre) || !/^(cast|keyframes)\//.test(key.slice(pre.length))) continue;
     const m = await getMediaBytes(env, key);
     if (!m) throw new Error(`Reference photo not found: ${key}`);
     if (m.size > 7 * 1024 * 1024) throw new Error(`Reference photo too large (max 7 MB): ${key}`);
@@ -439,7 +483,8 @@ async function voiceOver(env, url, body, cors) {
   // Unary replies are WAV; if raw 16-bit PCM comes back instead, wrap it so every player can use it.
   if (!(bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46)) bytes = pcmToWav(bytes, 24000);
   const seconds = wavSeconds(bytes);
-  const key = `voice/${Date.now()}-${crypto.randomUUID()}.wav`;
+  await charge(env, "voice");
+  const key = mediaKey(env, "voice", "wav");
   await putMedia(env, key, bytes, "audio/wav");
   return json({ ok: true, type: "voice", voice, model, seconds, r2Key: key, mediaUrl: `${url.origin}/media/${key}` }, 200, cors);
 }
@@ -515,19 +560,433 @@ const WHO_AM_I = {
   ],
 };
 
-// ---------- Auth, limits, helpers ----------
+// ---------- Creators: invite-only beta (Mclearn code book) ----------
+// The owner signs in with STUDIO_ACCESS_TOKEN. Creators join from an invite link the owner makes,
+// set a password, and get their own projects, storage and daily AI allowance.
 
-async function authorized(request, env) {
-  const expected = env.STUDIO_ACCESS_TOKEN;
-  if (!expected) return false;
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(token)),
-    crypto.subtle.digest("SHA-256", enc.encode(expected)),
-  ]);
-  return crypto.subtle.timingSafeEqual(a, b);
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS studio_projects (id TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS video_jobs (id TEXT PRIMARY KEY, r2_key TEXT, created_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS video_usage (day TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS creators (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, pass_hash TEXT, pass_salt TEXT,
+     status TEXT NOT NULL DEFAULT 'invited', limits TEXT, storage_bytes INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, last_seen INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS invites (code_hash TEXT PRIMARY KEY, creator_id TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, creator_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS creator_usage (creator_id TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (creator_id, day, kind))`,
+  `CREATE TABLE IF NOT EXISTS brands (id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS login_fails (email TEXT PRIMARY KEY, count INTEGER NOT NULL, since INTEGER NOT NULL)`,
+];
+const migrated = new WeakMap();
+function migrate(env) {
+  if (!env.DB) return Promise.resolve();
+  let done = migrated.get(env.DB);
+  if (!done) {
+    done = env.DB.batch(SCHEMA.map((q) => env.DB.prepare(q))).catch((e) => { migrated.delete(env.DB); throw e; });
+    migrated.set(env.DB, done);
+  }
+  return done;
 }
+
+const SESSION_MS = 60 * 24 * 3600 * 1000, INVITE_MS = 14 * 24 * 3600 * 1000;
+const enc = new TextEncoder();
+async function sha256hex(s) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomToken(n = 32) {
+  return bytesToB64(crypto.getRandomValues(new Uint8Array(n))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function randomHex(n = 12) { return [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function sameSecret(a, b) {
+  const [x, y] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(a)), crypto.subtle.digest("SHA-256", enc.encode(b))]);
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+async function hashPassword(pw, saltB64) {
+  const salt = saltB64 ? b64ToBytes(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256);
+  return { hash: bytesToB64(new Uint8Array(bits)), salt: bytesToB64(salt) };
+}
+const cleanEmail = (e) => String(e || "").trim().toLowerCase().slice(0, 120);
+const okEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+const cleanText = (v, n) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+
+async function identify(request, env) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return null;
+  if (env.STUDIO_ACCESS_TOKEN && !token.startsWith("ms_") && await sameSecret(token, env.STUDIO_ACCESS_TOKEN)) return { role: "owner", id: "owner" };
+  if (!token.startsWith("ms_") || !env.DB) return null;
+  const tokenHash = await sha256hex(token);
+  const row = await env.DB.prepare(
+    `SELECT c.id, c.email, c.name, c.status, c.limits, c.storage_bytes, c.last_seen FROM sessions s JOIN creators c ON c.id = s.creator_id
+     WHERE s.token_hash = ?1 AND s.expires_at > ?2`
+  ).bind(tokenHash, Date.now()).first();
+  if (!row) return null;
+  if (row.status === "paused") return { role: "paused" };
+  if (row.status !== "active") return null;
+  if (!row.last_seen || Date.now() - row.last_seen > 3600000) await env.DB.prepare(`UPDATE creators SET last_seen = ?2 WHERE id = ?1`).bind(row.id, Date.now()).run();
+  return { role: "creator", id: row.id, email: row.email, name: row.name, limits: parseLimits(row.limits), storage: row.storage_bytes || 0, tokenHash };
+}
+
+async function newSession(env, creatorId) {
+  const token = "ms_" + randomToken(32), now = Date.now();
+  await env.DB.prepare(`INSERT INTO sessions (token_hash, creator_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)`)
+    .bind(await sha256hex(token), creatorId, now, now + SESSION_MS).run();
+  await env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?1`).bind(now).run();
+  return token;
+}
+
+async function findInvite(env, code) {
+  if (!code || String(code).length < 20 || !env.DB) return null;
+  return env.DB.prepare(
+    `SELECT i.code_hash, i.expires_at, i.used_at, c.id, c.email, c.name, c.status, c.pass_hash FROM invites i JOIN creators c ON c.id = i.creator_id WHERE i.code_hash = ?1`
+  ).bind(await sha256hex(String(code))).first();
+}
+const inviteGone = (inv) => !inv || inv.used_at || inv.expires_at < Date.now() || inv.status === "paused";
+
+async function inviteInfo(env, url, cors) {
+  const inv = await findInvite(env, url.searchParams.get("code"));
+  if (inviteGone(inv)) return json({ error: "This invite link was already used or has expired. Ask McLearn Media for a new one." }, 410, cors);
+  return json({ ok: true, email: inv.email, name: inv.name, reset: !!inv.pass_hash }, 200, cors);
+}
+
+async function acceptInvite(env, body, cors) {
+  const inv = await findInvite(env, body.code);
+  if (inviteGone(inv)) return json({ error: "This invite link was already used or has expired. Ask McLearn Media for a new one." }, 410, cors);
+  const name = cleanText(body.name, 60) || inv.name, password = String(body.password || "");
+  if (password.length < 10) return json({ error: "Use a password of at least 10 characters" }, 400, cors);
+  if (password.length > 200) return json({ error: "That password is too long" }, 400, cors);
+  if (body.agree !== true) return json({ error: "Please agree to the beta terms to join" }, 400, cors);
+  const { hash, salt } = await hashPassword(password);
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE creators SET name = ?2, pass_hash = ?3, pass_salt = ?4, status = 'active' WHERE id = ?1`).bind(inv.id, name, hash, salt),
+    env.DB.prepare(`UPDATE invites SET used_at = ?2 WHERE code_hash = ?1`).bind(inv.code_hash, Date.now()),
+    env.DB.prepare(`DELETE FROM sessions WHERE creator_id = ?1`).bind(inv.id),
+  ]);
+  return json({ ok: true, token: await newSession(env, inv.id), creator: { name, email: inv.email } }, 200, cors);
+}
+
+async function login(env, body, cors) {
+  if (!env.DB) return json({ error: "The studio database isn't connected yet" }, 503, cors);
+  const email = cleanEmail(body.email), password = String(body.password || "");
+  if (!okEmail(email) || !password) return json({ error: "Enter your email and password" }, 400, cors);
+  const now = Date.now();
+  const fails = await env.DB.prepare(`SELECT count, since FROM login_fails WHERE email = ?1`).bind(email).first();
+  if (fails && now - fails.since < 15 * 60000 && fails.count >= 8) return json({ error: "Too many tries. Wait 15 minutes and try again." }, 429, cors);
+  const c = await env.DB.prepare(`SELECT id, name, status, pass_hash, pass_salt FROM creators WHERE email = ?1`).bind(email).first();
+  let good = false;
+  if (c?.pass_hash) good = await sameSecret((await hashPassword(password, c.pass_salt)).hash, c.pass_hash);
+  else await hashPassword(password); // same work either way, so timing doesn't reveal who has an account
+  if (!good) {
+    await env.DB.prepare(`INSERT INTO login_fails (email, count, since) VALUES (?1, 1, ?2) ON CONFLICT(email) DO UPDATE SET
+      count = CASE WHEN ?2 - since > 900000 THEN 1 ELSE count + 1 END, since = CASE WHEN ?2 - since > 900000 THEN ?2 ELSE since END`).bind(email, now).run();
+    return json({ error: "That email and password don't match" }, 401, cors);
+  }
+  if (c.status === "paused") return json({ error: "Your beta access is paused. Contact McLearn Media." }, 403, cors);
+  if (c.status !== "active") return json({ error: "Finish joining with your invite link first" }, 403, cors);
+  await env.DB.prepare(`DELETE FROM login_fails WHERE email = ?1`).bind(email).run();
+  return json({ ok: true, token: await newSession(env, c.id), creator: { name: c.name, email } }, 200, cors);
+}
+
+// Daily AI allowance per creator (the owner has none, apart from the studio-wide video limit).
+const LIMIT_KINDS = {
+  image: ["CREATOR_DAILY_IMAGES", 25, "AI pictures"],
+  clip: ["CREATOR_DAILY_CLIPS", 2, "AI video clips"],
+  voice: ["CREATOR_DAILY_VOICES", 20, "AI voices"],
+  caption: ["CREATOR_DAILY_CAPTIONS", 6, "auto-captions"],
+};
+function parseLimits(t) {
+  try {
+    const o = JSON.parse(t || "{}"), out = {};
+    for (const k of Object.keys(LIMIT_KINDS)) if (Number.isInteger(o[k]) && o[k] >= 0) out[k] = o[k];
+    return out;
+  } catch { return {}; }
+}
+function limitFor(env, kind, own = env.WHO?.limits || {}) {
+  if (Number.isInteger(own[kind])) return own[kind];
+  const [v, d] = LIMIT_KINDS[kind], n = parseInt(env[v], 10);
+  return Number.isFinite(n) && n >= 0 ? n : d;
+}
+async function usedToday(env, id) {
+  const { results } = await env.DB.prepare(`SELECT kind, count FROM creator_usage WHERE creator_id = ?1 AND day = ?2`).bind(id, today()).all();
+  const used = { image: 0, clip: 0, voice: 0, caption: 0 };
+  for (const r of results || []) used[r.kind] = r.count;
+  return used;
+}
+async function leftToday(env) {
+  const used = await usedToday(env, env.WHO.id), left = {};
+  for (const k of Object.keys(LIMIT_KINDS)) left[k] = Math.max(0, limitFor(env, k) - used[k]);
+  return left;
+}
+async function allowance(env, kind, n = 1) {
+  if (env.WHO?.role !== "creator") return null;
+  const max = limitFor(env, kind), left = Math.max(0, max - (await usedToday(env, env.WHO.id))[kind]);
+  if (left >= n) return null;
+  const what = LIMIT_KINDS[kind][2];
+  return { error: left ? `Only ${left} of today's ${max} free ${what} left. Ask for fewer at once.` : `You've used today's ${max} free ${what}. More tomorrow (resets at midnight Central).`, kind, limit: max, left };
+}
+async function charge(env, kind, n = 1) {
+  if (env.WHO?.role !== "creator" || n <= 0) return;
+  await env.DB.prepare(`INSERT INTO creator_usage (creator_id, day, kind, count) VALUES (?1, ?2, ?3, ?4)
+    ON CONFLICT(creator_id, day, kind) DO UPDATE SET count = count + excluded.count`).bind(env.WHO.id, today(), kind, n).run();
+}
+
+const ownPrefix = (env) => (env.WHO?.role === "creator" ? `u/${env.WHO.id}/` : "");
+const mediaKey = (env, folder, ext) => `${ownPrefix(env)}${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+const projectKey = (env, id) => (env.WHO?.role === "creator" ? `c:${env.WHO.id}:${id}` : String(id));
+function storageMax(env) {
+  const mb = parseInt(env.CREATOR_STORAGE_MB, 10);
+  return (Number.isFinite(mb) && mb > 0 ? mb : storageKind(env) === "r2" ? 2048 : 100) * 1048576;
+}
+
+// Brand kit: what goes on the watermark, end card, cover and post captions.
+function cleanBrand(b, env) {
+  b = b && typeof b === "object" ? b : {};
+  const link = cleanText(b.link, 200), pre = ownPrefix(env), logoKey = String(b.logo?.r2Key || "");
+  return {
+    name: cleanText(b.name, 60),
+    tagline: cleanText(b.tagline, 80),
+    handle: cleanText(b.handle, 40),
+    link: /^https?:\/\/\S+$/i.test(link) ? link : "",
+    contact: cleanText(b.contact, 100),
+    color: /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : "",
+    watermark: b.watermark !== false,
+    logo: logoKey && !logoKey.includes("..") && logoKey.startsWith(pre) && /^logos\//.test(logoKey.slice(pre.length))
+      && /^https?:\/\/[^\s]+$/.test(String(b.logo.url || "")) && String(b.logo.url).endsWith(`/media/${logoKey}`)
+      ? { r2Key: logoKey, url: cleanText(b.logo.url, 400) } : null,
+  };
+}
+function defaultBrand(env) {
+  if (env.WHO?.role !== "creator") {
+    const b = brand(env);
+    return { name: b.label, tagline: `RECORD LABEL · ARTIST ${b.artist}`, handle: b.artist, link: b.fanPage, contact: `${b.phone} · ${b.email}`, color: "", watermark: true, logo: null };
+  }
+  return { name: env.WHO.name, tagline: "", handle: "", link: "", contact: "", color: "", watermark: true, logo: null };
+}
+async function loadBrand(env) {
+  const row = env.DB ? await env.DB.prepare(`SELECT data FROM brands WHERE id = ?1`).bind(env.WHO.id).first() : null;
+  if (!row) return { ...defaultBrand(env), saved: false };
+  try { return { ...defaultBrand(env), ...JSON.parse(row.data), saved: true }; } catch { return { ...defaultBrand(env), saved: false }; }
+}
+async function saveBrand(env, body, cors) {
+  const b = cleanBrand(body.brand, env);
+  if (!b.name) return json({ error: "Add a name for your brand" }, 400, cors);
+  await env.DB.prepare(`INSERT INTO brands (id, data, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`)
+    .bind(env.WHO.id, JSON.stringify(b), Date.now()).run();
+  return json({ ok: true, brand: { ...b, saved: true } }, 200, cors);
+}
+
+async function me(env, cors) {
+  const who = env.WHO, out = { ok: true, role: who.role, brand: await loadBrand(env) };
+  if (who.role === "creator") {
+    const used = await usedToday(env, who.id), limits = {};
+    for (const k of Object.keys(LIMIT_KINDS)) limits[k] = limitFor(env, k);
+    Object.assign(out, { name: who.name, email: who.email, limits, used, storage: { used: who.storage, max: storageMax(env) } });
+  }
+  return json(out, 200, cors);
+}
+
+async function admin(env, url, request, cors) {
+  const path = url.pathname;
+  if (path === "/admin/creators" && request.method === "GET") {
+    const { results } = await env.DB.prepare(
+      `SELECT id, email, name, status, limits, storage_bytes, created_at, last_seen FROM creators ORDER BY created_at DESC LIMIT 500`
+    ).all();
+    const { results: use } = await env.DB.prepare(`SELECT creator_id, kind, count FROM creator_usage WHERE day = ?1`).bind(today()).all();
+    const defaults = {};
+    for (const k of Object.keys(LIMIT_KINDS)) defaults[k] = limitFor(env, k, {});
+    const creators = (results || []).map((c) => {
+      const own = parseLimits(c.limits), used = { image: 0, clip: 0, voice: 0, caption: 0 };
+      for (const u of use || []) if (u.creator_id === c.id) used[u.kind] = u.count;
+      const limits = {};
+      for (const k of Object.keys(LIMIT_KINDS)) limits[k] = limitFor(env, k, own);
+      return { id: c.id, email: c.email, name: c.name, status: c.status, limits, custom: own, used, storage: c.storage_bytes, createdAt: c.created_at, lastSeen: c.last_seen };
+    });
+    return json({ ok: true, creators, defaults, storageMax: storageMax({ ...env, WHO: null }) }, 200, cors);
+  }
+  if (path === "/admin/invite" && request.method === "POST") {
+    const body = await request.json(), email = cleanEmail(body.email), name = cleanText(body.name, 60);
+    if (!okEmail(email)) return json({ error: "Enter the creator's email address" }, 400, cors);
+    let c = await env.DB.prepare(`SELECT id, name, status, pass_hash FROM creators WHERE email = ?1`).bind(email).first();
+    if (!c) {
+      if (!name) return json({ error: "Enter the creator's name" }, 400, cors);
+      c = { id: randomHex(12), name, status: "invited", pass_hash: null };
+      await env.DB.prepare(`INSERT INTO creators (id, email, name, status, created_at) VALUES (?1, ?2, ?3, 'invited', ?4)`).bind(c.id, email, name, Date.now()).run();
+    } else if (name && name !== c.name) {
+      await env.DB.prepare(`UPDATE creators SET name = ?2 WHERE id = ?1`).bind(c.id, name).run();
+      c.name = name;
+    }
+    const code = randomToken(24), expires = Date.now() + INVITE_MS;
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM invites WHERE creator_id = ?1 AND used_at IS NULL`).bind(c.id),
+      env.DB.prepare(`INSERT INTO invites (code_hash, creator_id, expires_at) VALUES (?1, ?2, ?3)`).bind(await sha256hex(code), c.id, expires),
+    ]);
+    return json({ ok: true, link: `${url.origin}/?invite=${code}`, expiresAt: expires, reset: !!c.pass_hash, creator: { id: c.id, email, name: c.name, status: c.status } }, 200, cors);
+  }
+  if (path === "/admin/creator" && request.method === "POST") {
+    const body = await request.json(), id = String(body.id || "");
+    const c = await env.DB.prepare(`SELECT id, status FROM creators WHERE id = ?1`).bind(id).first();
+    if (!c) return json({ error: "Creator not found" }, 404, cors);
+    if (body.status !== undefined) {
+      if (!["active", "paused"].includes(body.status)) return json({ error: "status must be active or paused" }, 400, cors);
+      if (body.status === "active" && c.status === "invited") return json({ error: "They haven't joined yet. Send their invite link." }, 400, cors);
+      await env.DB.prepare(`UPDATE creators SET status = ?2 WHERE id = ?1`).bind(id, body.status).run();
+      if (body.status === "paused") await env.DB.prepare(`DELETE FROM sessions WHERE creator_id = ?1`).bind(id).run();
+    }
+    if (body.limits !== undefined) {
+      const lim = {};
+      for (const k of Object.keys(LIMIT_KINDS)) {
+        const n = body.limits?.[k];
+        if (n === null || n === "" || n === undefined) continue;
+        const v = parseInt(n, 10);
+        if (!Number.isFinite(v) || v < 0 || v > 1000) return json({ error: `${LIMIT_KINDS[k][2]} must be a number from 0 to 1000` }, 400, cors);
+        lim[k] = v;
+      }
+      await env.DB.prepare(`UPDATE creators SET limits = ?2 WHERE id = ?1`).bind(id, JSON.stringify(lim)).run();
+    }
+    return json({ ok: true }, 200, cors);
+  }
+  if (path === "/admin/creator" && request.method === "DELETE") {
+    const id = url.searchParams.get("id") || "";
+    const c = await env.DB.prepare(`SELECT id FROM creators WHERE id = ?1`).bind(id).first();
+    if (!c) return json({ error: "Creator not found" }, 404, cors);
+    const pre = `c:${id}:`;
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM sessions WHERE creator_id = ?1`).bind(id),
+      env.DB.prepare(`DELETE FROM invites WHERE creator_id = ?1`).bind(id),
+      env.DB.prepare(`DELETE FROM creator_usage WHERE creator_id = ?1`).bind(id),
+      env.DB.prepare(`DELETE FROM brands WHERE id = ?1`).bind(id),
+      env.DB.prepare(`DELETE FROM studio_projects WHERE substr(id, 1, ?2) = ?1`).bind(pre, pre.length),
+      env.DB.prepare(`DELETE FROM creators WHERE id = ?1`).bind(id),
+    ]);
+    const filesRemoved = await deletePrefix(env, `u/${id}/`);
+    return json({ ok: true, removed: id, filesRemoved }, 200, cors);
+  }
+  return json({ error: "Route not found" }, 404, cors);
+}
+
+// Best effort: remove a removed creator's files from R2 and the KV backup.
+async function deletePrefix(env, prefix) {
+  let n = 0;
+  try {
+    if (env.MEDIA_BUCKET?.list) {
+      let cursor;
+      do {
+        const page = await env.MEDIA_BUCKET.list({ prefix, cursor });
+        const keys = page.objects.map((o) => o.key);
+        if (keys.length) { await env.MEDIA_BUCKET.delete(keys); n += keys.length; }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    }
+    if (env.MEDIA_KV?.list) {
+      let cursor;
+      do {
+        const page = await env.MEDIA_KV.list({ prefix, cursor });
+        for (const k of page.keys) { await env.MEDIA_KV.delete(k.name); n++; }
+        cursor = page.list_complete ? undefined : page.cursor;
+      } while (cursor);
+    }
+  } catch {}
+  return n;
+}
+
+// ---------- Auto-captions and lyric timing (Gemini listens to the audio) ----------
+const LISTEN_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash"];
+const LINES_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    language: { type: "STRING" },
+    lines: { type: "ARRAY", items: { type: "OBJECT", properties: { start: { type: "NUMBER" }, end: { type: "NUMBER" }, text: { type: "STRING" } }, required: ["start", "end", "text"] } },
+  },
+  required: ["lines"],
+};
+async function transcribe(env, body, cors) {
+  requireStorage(env);
+  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY secret is not set" }, 500, cors);
+  const key = String(body.r2Key || ""), pre = ownPrefix(env);
+  if (!key || key.includes("..") || !key.startsWith(pre) || !/^(audio|clips|voice)\//.test(key.slice(pre.length))) {
+    return json({ error: "Add the song or clip to your storage first, then try again" }, 400, cors);
+  }
+  const deny = await allowance(env, "caption");
+  if (deny) return json(deny, 429, cors);
+  const m = await getMediaBytes(env, key);
+  if (!m) return json({ error: "That song or clip wasn't found in your storage" }, 404, cors);
+  const mime = { "audio/mp3": "audio/mpeg", "audio/x-wav": "audio/wav", "audio/x-m4a": "audio/m4a", "video/quicktime": "video/mov" }[m.type] || m.type;
+  const media = m.size <= 15 * 1048576
+    ? { inlineData: { mimeType: mime, data: bytesToB64(m.bytes) } }
+    : { fileData: { mimeType: mime, fileUri: await sendToGemini(env, m.bytes, mime) } };
+  const mode = body.mode === "captions" ? "captions" : "lyrics", known = cleanLyrics(body.lyrics);
+  const ask = mode === "lyrics"
+    ? (known
+      ? `These are the lyrics of this song, in order:\n"""\n${known}\n"""\nListen to the song and find when each lyric line is sung. Return every line, using exactly the wording above, with the second it starts and the second it ends, measured from the very start of the file. If a line is sung more than once, include each time it is sung.`
+      : `Listen to this song and write down every sung lyric line in order, with the second it starts and the second it ends, measured from the very start of the file. Break lines at natural phrase breaks, about 4 to 9 words each. Skip instrumental parts. Write words as they are sung.`)
+    : `Write captions for all the speech in this recording, in order, with the second each caption starts and ends, measured from the very start of the file. Keep each caption short: at most 7 words and 42 characters. Leave out filler sounds like um and uh.`;
+  let data, model, lastErr;
+  for (model of LISTEN_MODELS) {
+    const resp = await fetch(`${GEMINI}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [media, { text: ask + "\nTimes are decimal seconds (for example 12.4). Answer only with JSON." }] }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: LINES_SCHEMA, temperature: 0 },
+      }),
+    });
+    data = await resp.json().catch(() => ({}));
+    if (resp.ok) { lastErr = null; break; }
+    lastErr = data.error || data;
+    if (resp.status !== 404) break;
+  }
+  if (lastErr) return json({ error: "Gemini couldn't listen to that file", details: lastErr }, 502, cors);
+  const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  let parsed;
+  try { parsed = JSON.parse(text.replace(/^```(?:json)?|```$/g, "").trim()); } catch { parsed = null; }
+  const lines = cleanLines(parsed?.lines);
+  if (!lines.length) return json({ error: mode === "lyrics" ? "No sung words were found in that song" : "No speech was found in that clip" }, 422, cors);
+  await charge(env, "caption");
+  return json({ ok: true, mode, model, language: cleanText(parsed.language, 20), lines }, 200, cors);
+}
+function cleanLyrics(t) {
+  return String(t || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 300).join("\n").slice(0, 12000);
+}
+function cleanLines(raw) {
+  const sec = (v) => typeof v === "number" ? v : typeof v === "string" ? (v.includes(":") ? v.split(":").reduce((a, x) => a * 60 + parseFloat(x || 0), 0) : parseFloat(v)) : NaN;
+  const out = [];
+  for (const l of (Array.isArray(raw) ? raw : []).slice(0, 800)) {
+    const text = cleanText(l?.text, 200);
+    let s = sec(l?.start), e = sec(l?.end);
+    if (!text || !Number.isFinite(s) || s < 0 || s > 36000) continue;
+    if (!Number.isFinite(e) || e <= s) e = s + Math.min(6, 0.35 * text.split(" ").length + 0.8);
+    out.push({ start: Math.round(s * 100) / 100, end: Math.round(e * 100) / 100, text });
+  }
+  out.sort((a, b) => a.start - b.start);
+  for (let i = 0; i < out.length - 1; i++) if (out[i].end > out[i + 1].start) out[i].end = out[i + 1].start;
+  return out.filter((x) => x.end - x.start >= 0.2);
+}
+// Files over 15 MB go through Gemini's file upload instead of inside the request.
+async function sendToGemini(env, bytes, mime) {
+  const start = await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files", {
+    method: "POST",
+    headers: {
+      "x-goog-api-key": env.GEMINI_API_KEY, "X-Goog-Upload-Protocol": "resumable", "X-Goog-Upload-Command": "start",
+      "X-Goog-Upload-Header-Content-Length": String(bytes.length), "X-Goog-Upload-Header-Content-Type": mime, "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ file: { display_name: "mclearn-studio" } }),
+  });
+  const up = start.headers.get("x-goog-upload-url");
+  if (!start.ok || !up) throw Object.assign(new Error("Couldn't send the file to Gemini"), { status: 502 });
+  const fin = await fetch(up, { method: "POST", headers: { "X-Goog-Upload-Offset": "0", "X-Goog-Upload-Command": "upload, finalize" }, body: bytes });
+  let file = (await fin.json().catch(() => ({}))).file;
+  if (!fin.ok || !file?.uri) throw Object.assign(new Error("Gemini didn't accept the file"), { status: 502 });
+  for (let i = 0; i < 20 && file.state === "PROCESSING"; i++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    file = await (await fetch(`${GEMINI}/${file.name}`, { headers: { "x-goog-api-key": env.GEMINI_API_KEY } })).json();
+  }
+  if (file.state === "FAILED") throw Object.assign(new Error("Gemini couldn't read that file"), { status: 502 });
+  return file.uri;
+}
+
+// ---------- Limits, helpers ----------
 
 function dailyLimit(env) {
   const n = parseInt(env.DAILY_VIDEO_LIMIT, 10);
