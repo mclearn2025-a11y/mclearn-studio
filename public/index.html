@@ -159,6 +159,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
   <div class="bar">
     <span class="pill" id="connPill">Not connected</span>
     <span class="pill" id="vidPill" hidden></span>
+    <button id="undoBtn" aria-label="Undo" disabled>↶ Undo</button>
+    <button id="redoBtn" aria-label="Redo" disabled>↷ Redo</button>
     <button id="keysBtn">Settings</button>
     <button id="pushBtn">Save to cloud</button>
     <button id="pullBtn">Open saved</button>
@@ -252,6 +254,10 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <label class="f">Length<select id="lenSel"></select></label>
         <label class="f">Image style (all shots)<select id="styleSel"></select></label>
       </div>
+      <div class="grid2">
+        <label class="f">Color look<select id="lookSel"></select></label>
+        <label class="f">Camera motion for all scenes<select id="motionAll"></select></label>
+      </div>
       <p class="muted" id="typeMsg">Pick a type. It sets the shape, length, shots, captions and end card. Your song, lyrics, cast and voice-overs stay.</p>
     </section>
 
@@ -281,6 +287,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <label class="f">Length (seconds)<input type="number" id="dur" min="5" step="0.01"></label>
         <label class="f">Beats per minute (tempo)<input type="number" id="bpm" min="40" max="220" step="0.1"></label>
       </div>
+      <div class="row"><button id="tempoBtn">Tap tempo</button><button id="tempoStop" class="ghost" disabled>Stop</button><span class="muted" id="tempoMsg">Don't know the tempo? Tap here to play the song, then tap on every beat.</span></div>
       <label class="f">Main character (added to prompts for shots marked "uses character")<textarea id="character"></textarea></label>
     </section>
     </div>
@@ -297,10 +304,21 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
         <h2 id="h-shots"><span class="n">3</span> Scenes</h2>
         <div class="row"><button id="addShot">+ Shot</button><button id="genAll">Make all missing keyframes</button></div>
       </div>
+      <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
     </section>
     </div>
     <div class="panel" role="tabpanel" id="panel-voice" aria-labelledby="tab-voice" data-panel="voice" hidden>
+    <section class="card" aria-labelledby="h-capstyle">
+      <h2 id="h-capstyle"><span class="n">4</span> Caption style</h2>
+      <div class="grid2">
+        <label class="f">Style<select id="capStyle"></select></label>
+        <label class="f">Position<select id="capPos"><option value="bottom">Bottom</option><option value="middle">Middle</option><option value="top">Top</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="voCaps" checked> Show voice-over words as captions</label>
+      <p class="note">Word pop lights up each word as it's sung or spoken, like TikTok and CapCut captions. Lyric words follow your tap timing; voice-over words are spread evenly across the voice, so they're close but not exact.</p>
+    </section>
+
     <section class="card" aria-labelledby="h-vo">
       <div class="row" style="justify-content:space-between">
         <h2 id="h-vo"><span class="n">4</span> Voice-overs</h2>
@@ -441,6 +459,10 @@ const VO_STYLES = [
   ["whisper", "Whispered", "soft whisper, mysterious"],
   ["custom", "Custom…", ""],
 ];
+const LOOKS = [["natural", "Natural"], ["warm", "Warm film"], ["cool", "Cool night"], ["bw", "Black & white"], ["vintage", "Vintage"], ["punchy", "Punchy"]];
+const MOTIONS = [["auto", "Motion: auto"], ["zoomin", "Slow zoom in"], ["zoomout", "Slow zoom out"], ["panleft", "Pan left"], ["panright", "Pan right"], ["still", "Hold still"], ["pulse", "Pulse to the beat"]];
+const TRANS = [["fade", "In: fade from black"], ["cut", "In: hard cut"], ["cross", "In: crossfade"], ["flash", "In: white flash"], ["zoom", "In: zoom punch"], ["slide", "In: slide"]];
+const CAP_STYLES = [["classic", "Classic"], ["pop", "Word pop (TikTok style)"], ["boxed", "Boxed"], ["outline", "Outline"], ["neon", "Neon glow"]];
 const ASPECTS = { "16:9": [1920, 1080], "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080] };
 
 // ---------- Brand (one source of truth from the worker) ----------
@@ -499,12 +521,12 @@ $("keysForm").addEventListener("submit", async (e) => {
 const blank = () => ({
   title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
   character: "", audio: null, cast: [], lyrics: [],
-  type: "music", typeChosen: false, style: "cinematic", hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
+  type: "music", typeChosen: false, style: "cinematic", look: "natural", capStyle: "classic", capPos: "bottom", voCaps: true, beatPhase: 0, hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
   shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
 let P = Object.assign(blank(), load() || {});
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
-let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { store.set(LS.proj, JSON.stringify(P)); const m = $("savedMsg"); if (m) m.textContent = "Saved on this device " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); renderChecklist(); renderTimeline(); }, 300); }
+let saveT; function save() { clearTimeout(saveT); saveT = setTimeout(() => { store.set(LS.proj, JSON.stringify(P)); const m = $("savedMsg"); if (m) m.textContent = "Saved on this device " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); renderChecklist(); renderTimeline(); commitHistory(); }, 300); }
 
 function bindProject() {
   $("title").value = P.title; $("pid").value = P.projectId; $("aspect").value = P.aspect;
@@ -513,6 +535,9 @@ function bindProject() {
   $("hook").value = P.hook || ""; $("audioStart").value = P.audioStart ? fmtLrc(P.audioStart).replace(/\.00$/, "") : "";
   $("slateSecs").value = P.slateSecs; $("lyricMode").value = P.lyricMode; $("duckOn").checked = P.duck !== false;
   $("styleSel").value = P.style || "cinematic"; $("capPlat").value = P.platform || "tiktok"; $("caption").value = P.caption || "";
+  [["lookSel", LOOKS], ["capStyle", CAP_STYLES], ["motionAll", [["mixed", "Set per scene"], ...MOTIONS.slice(1)]]].forEach(([id, list]) => { const el = $(id); if (!el.options.length) list.forEach(([v, l]) => el.append(new Option(l, v))); });
+  $("lookSel").value = P.look || "natural"; $("capStyle").value = P.capStyle || "classic"; $("capPos").value = P.capPos || "bottom"; $("voCaps").checked = P.voCaps !== false;
+  const ms = [...new Set(P.shots.map((x) => x.motion || "auto"))]; $("motionAll").value = ms.length === 1 && ms[0] !== "auto" ? ms[0] : "mixed";
   setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime();
   $("tapText").value = (P.lyrics || []).map((c) => c.line).join("\n"); renderChecklist(); renderTimeline();
 }
@@ -522,6 +547,11 @@ $("aspect").onchange = (e) => { P.aspect = e.target.value; setAspect(); renderSh
 $("dur").onchange = (e) => { P.duration = Math.max(5, parseFloat(e.target.value) || 60); retime(); save(); };
 $("bpm").onchange = (e) => { P.bpm = parseFloat(e.target.value) || 90; save(); };
 $("character").oninput = (e) => { P.character = e.target.value; save(); };
+$("lookSel").onchange = (e) => { P.look = e.target.value; save(); };
+$("capStyle").onchange = (e) => { P.capStyle = e.target.value; save(); };
+$("capPos").onchange = (e) => { P.capPos = e.target.value; save(); };
+$("voCaps").onchange = (e) => { P.voCaps = e.target.checked; save(); };
+$("motionAll").onchange = (e) => { if (e.target.value === "mixed") return; P.shots.forEach((x) => { x.motion = e.target.value; }); renderShots(); save(); toast("Camera motion set for every scene"); };
 
 // ---------- Video type ----------
 const songLen = () => (au.duration && isFinite(au.duration) ? Math.round(au.duration * 100) / 100 : (P.songLen || 0));
@@ -796,7 +826,11 @@ function renderShots() {
     const nch = document.createElement("select"); nch.setAttribute("aria-label", "How many image choices"); nch.style.width = "auto";
     [[1, "1 image"], [2, "2 choices"], [3, "3 choices"], [4, "4 choices"]].forEach(([v, l]) => nch.append(new Option(l, v))); nch.value = String(s.choices || 1);
     nch.onchange = () => { s.choices = parseInt(nch.value, 10); save(); };
-    opts.append(sel, sty, nch, ch);
+    const mo = document.createElement("select"); mo.setAttribute("aria-label", "Camera motion"); mo.style.width = "auto";
+    MOTIONS.forEach(([v, l]) => mo.append(new Option(l, v))); mo.value = s.motion || "auto"; mo.onchange = () => { s.motion = mo.value; save(); };
+    const trs = document.createElement("select"); trs.setAttribute("aria-label", "Transition into this scene"); trs.style.width = "auto";
+    TRANS.forEach(([v, l]) => trs.append(new Option(l, v))); trs.value = s.trans || "fade"; trs.onchange = () => { s.trans = trs.value; save(); };
+    opts.append(sel, sty, nch, mo, trs, ch);
     P.cast.forEach((c) => opts.append(chk("Face: " + c.name, s.refs.includes(c.r2Key), (v) => {
       if (v) { if (s.refs.length >= 3) { toast("Up to 3 face photos per shot"); renderShots(); return; } s.refs.push(c.r2Key); }
       else s.refs = s.refs.filter((k) => k !== c.r2Key); save(); })));
@@ -885,10 +919,14 @@ async function poll(s) {
   polling.delete(s.id);
 }
 function resumeJobs() { P.shots.filter((s) => s.job).forEach(poll); }
+let genArmed = 0;
 $("genAll").onclick = async () => {
   // Keyframes only — video shots are never batch-sent, so the daily video budget is spent on purpose.
   const todo = P.shots.filter((s) => !s.media && !s.job && !s.model.startsWith("gemini-omni"));
   if (!todo.length) return toast("Every keyframe shot already has media");
+  const n = todo.reduce((a, x) => a + (x.choices || 1), 0);
+  if (Date.now() - genArmed > 5000) { genArmed = Date.now(); $("genAll").textContent = `Tap again to make ${n} picture${n > 1 ? "s" : ""}`; setTimeout(() => { $("genAll").textContent = "Make all missing keyframes"; }, 5000); return; }
+  genArmed = 0; $("genAll").textContent = "Make all missing keyframes";
   $("genAll").disabled = true;
   for (const s of todo) await generate(s);
   $("genAll").disabled = false;
@@ -940,17 +978,86 @@ function cover(el, scale, ox, oy) {
   ctx.drawImage(el, (cv.width - w) / 2 + ox, (cv.height - h) / 2 + oy, w, h); return true;
 }
 function wrapText(text, maxW) { const words = text.split(" "), out = []; let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (ctx.measureText(tl).width > maxW && line) { out.push(line); line = w; } else line = tl; } if (line) out.push(line); return out; }
+function shotMotion(sh, idx, prog) {
+  let m = sh.motion || "auto"; if (m === "auto") m = idx % 2 ? "zoomout" : "zoomin";
+  const W = cv.width;
+  if (m === "zoomout") return { k: 1.12 - prog * .09, x: 0, y: -14 * (1 - prog) };
+  if (m === "panleft") return { k: 1.14, x: W * .05 * (1 - 2 * prog), y: 0 };
+  if (m === "panright") return { k: 1.14, x: -W * .05 * (1 - 2 * prog), y: 0 };
+  if (m === "still") return { k: 1.02, x: 0, y: 0 };
+  if (m === "pulse") { const b = (songT() * (P.bpm || 90) / 60) % 1; return { k: 1.05 + Math.max(0, 1 - b * 4) * .035, x: 0, y: 0 }; }
+  return { k: 1.03 + prog * .09, x: 0, y: -14 * prog };
+}
+function drawShot(sh, idx, ox, zb) {
+  const W = cv.width, H = cv.height, vert = H > W;
+  const prog = Math.min(1, Math.max(0, (t - sh.start) / Math.max(0.1, sh.end - sh.start)));
+  const el = mediaEl(sh.media); let ok = false;
+  if (el) { const m = shotMotion(sh, idx, prog); ok = sh.media.type === "video" ? cover(el, (sh.motion === "pulse" ? m.k : 1) * zb, ox, 0) : cover(el, m.k * zb, m.x + ox, m.y); }
+  if (!ok) { ctx.save(); ctx.translate(ox, 0); const g = ctx.createRadialGradient(W / 2, H * .4, 30, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, "#2a1d16"); g.addColorStop(1, "#050404"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(243,226,210,.5)"; ctx.font = `700 ${vert ? 44 : 36}px "Hanken Grotesk",sans-serif`; ctx.textAlign = "center"; ctx.fillText(sh.title, W / 2, H / 2); ctx.font = `500 ${vert ? 28 : 22}px "Hanken Grotesk",sans-serif`; ctx.fillText("Generate or add media for this scene", W / 2, H / 2 + 44); ctx.restore(); }
+}
+// Color looks (Instagram / DaVinci-lite), built from blend modes that work on iPhone, iPad and Chromebook.
+function applyLook() {
+  const lk = P.look || "natural"; if (lk === "natural") return;
+  const W = cv.width, H = cv.height; ctx.save();
+  if (lk === "bw" || lk === "vintage") { ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = lk === "bw" ? 1 : .55; ctx.fillStyle = "#808080"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if (lk === "warm" || lk === "vintage") { ctx.globalCompositeOperation = "soft-light"; ctx.fillStyle = lk === "warm" ? "rgba(255,150,70,.45)" : "rgba(210,160,100,.5)"; ctx.fillRect(0, 0, W, H); }
+  if (lk === "vintage") { ctx.globalCompositeOperation = "lighten"; ctx.fillStyle = "rgb(38,30,24)"; ctx.fillRect(0, 0, W, H); }
+  if (lk === "cool") { ctx.globalCompositeOperation = "soft-light"; ctx.fillStyle = "rgba(60,120,255,.5)"; ctx.fillRect(0, 0, W, H); }
+  if (lk === "punchy" || lk === "bw") { ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = .35; ctx.drawImage(cv, 0, 0); }
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// Captions: Classic, Word pop (word-by-word highlight), Boxed, Outline, Neon.
+function drawCaption(text, sub, a, frac, opts = {}) {
+  const W = cv.width, H = cv.height, vert = H > W, style = P.capStyle || "classic", big = !!opts.big;
+  const main = big ? (vert ? 96 : 84) : (vert ? 58 : 46), subSz = vert ? 30 : 24, lh = main * 1.16;
+  let txt = String(text).replace(/\s+/g, " ").trim(); if (style === "pop") txt = txt.toUpperCase();
+  ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `800 ${main}px "Hanken Grotesk",sans-serif`;
+  const lines = wrapText(txt, W * (vert ? .84 : .8)), blockH = (lines.length - 1) * lh + (sub ? subSz * 1.6 : 0);
+  const pos = big ? "middle" : (P.capPos || "bottom"), shortV = vert && TYPES[P.type] && TYPES[P.type].plan === "short";
+  const y0 = pos === "top" ? H * (vert ? .2 : .14) + main : pos === "middle" ? H * .5 - blockH / 2 + main * .35 : (vert ? H * (shortV ? .7 : .8) : H * .88) - blockH;
+  if (big) { ctx.fillStyle = `rgba(0,0,0,${.35 * a})`; ctx.fillRect(0, 0, W, H); }
+  const total = txt.split(" ").length, hiIdx = style === "pop" || opts.karaoke ? Math.min(total - 1, Math.floor(Math.max(0, frac) * total)) : -1;
+  let wi = 0; const space = ctx.measureText(" ").width;
+  lines.forEach((ln, li) => {
+    const y = y0 + li * lh, lw = ctx.measureText(ln).width; let x = W / 2 - lw / 2;
+    if (style === "boxed") { ctx.shadowBlur = 0; ctx.globalAlpha = a; ctx.fillStyle = "rgba(0,0,0,.62)"; const pad = main * .28; roundRect(x - pad, y - main * .95, lw + pad * 2, main * 1.3, main * .22); ctx.fill(); }
+    ln.split(" ").forEach((w) => {
+      const ww = ctx.measureText(w).width, hi = wi === hiIdx; ctx.globalAlpha = a;
+      if (style === "outline" || style === "pop") { ctx.shadowBlur = 0; ctx.lineJoin = "round"; ctx.lineWidth = main * (style === "pop" ? .17 : .12); ctx.strokeStyle = "rgba(0,0,0,.95)"; ctx.strokeText(w, x, y); }
+      if (style === "neon") { ctx.shadowColor = "#ff7a45"; ctx.shadowBlur = 30; } else if (style === "classic") { ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 18; } else ctx.shadowBlur = 0;
+      ctx.fillStyle = hi ? (style === "neon" ? "#ffffff" : "#ffd34d") : (style === "neon" ? "#ffe2d4" : "#ffffff");
+      if (hi && style === "pop") { ctx.save(); const cx = x + ww / 2; ctx.translate(cx, y); ctx.scale(1.1, 1.1); ctx.translate(-cx, -y); ctx.fillText(w, x, y); ctx.restore(); } else ctx.fillText(w, x, y);
+      x += ww + space; wi++;
+    });
+  });
+  if (sub) { ctx.textAlign = "center"; ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 14; ctx.globalAlpha = a; ctx.fillStyle = "#e88a60"; ctx.font = `700 ${subSz}px "Hanken Grotesk",sans-serif`; ctx.fillText(sub, W / 2, y0 + (lines.length - 1) * lh + subSz * 1.6); }
+  ctx.restore();
+}
+// Voice-over words as captions: 6-word chunks spread across the voice's length.
+function voCaptionAt() {
+  if (P.voCaps === false) return null;
+  const v = P.voices.find((x) => x.media && x.text && x.media.seconds && t >= x.start && t < x.start + x.media.seconds); if (!v) return null;
+  const words = v.text.replace(/\s+/g, " ").trim().split(" "), el = (t - v.start) / v.media.seconds; let acc = 0;
+  for (let i = 0; i < words.length; i += 6) { const c = words.slice(i, i + 6), s0 = acc / words.length, s1 = (acc + c.length) / words.length; acc += c.length;
+    if (el < s1 || i + 6 >= words.length) return { text: c.join(" "), frac: Math.max(0, Math.min(.999, (el - s0) / Math.max(1e-3, s1 - s0))) }; }
+  return null;
+}
 function draw() {
   const W = cv.width, H = cv.height, vert = H > W;
   ctx.globalAlpha = 1; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
   const s = shotAt(t);
   if (s) {
-    const prog = Math.min(1, Math.max(0, (t - s.start) / Math.max(0.1, s.end - s.start)));
-    const el = mediaEl(s.media); let ok = false;
-    if (el) ok = s.media.type === "video" ? cover(el, 1.0, 0, 0) : cover(el, 1.03 + prog * 0.09, 0, -14 * prog);
-    if (!ok) { const g = ctx.createRadialGradient(W / 2, H * .4, 30, W / 2, H / 2, Math.max(W, H) * .7); g.addColorStop(0, "#2a1d16"); g.addColorStop(1, "#050404"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(243,226,210,.5)"; ctx.font = `700 ${vert ? 44 : 36}px "Hanken Grotesk",sans-serif`; ctx.textAlign = "center"; ctx.fillText(s.title, W / 2, H / 2); ctx.font = `500 ${vert ? 28 : 22}px "Hanken Grotesk",sans-serif`; ctx.fillText("Generate or add media for this shot", W / 2, H / 2 + 44); }
-    const fade = Math.min(1, (t - s.start) / 0.45); if (fade < 1 && s.start > 0) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(0, 0, W, H); }
+    // transitions into this scene (CapCut / Premiere style)
+    const idx = P.shots.indexOf(s), tr = s.trans || "fade", TD = { slide: .45, flash: .35, zoom: .35, fade: .45, cross: .6 }[tr] || .45;
+    const prev = idx > 0 ? P.shots[idx - 1] : null, inT = s.start > 0 && t - s.start < TD ? (t - s.start) / TD : 1;
+    if (prev && inT < 1 && tr === "cross") { drawShot(prev, idx - 1, 0, 1); ctx.globalAlpha = inT; drawShot(s, idx, 0, 1); ctx.globalAlpha = 1; }
+    else if (prev && inT < 1 && tr === "slide") { const e2 = 1 - Math.pow(1 - inT, 3); drawShot(prev, idx - 1, -W * e2, 1); drawShot(s, idx, W * (1 - e2), 1); }
+    else drawShot(s, idx, 0, tr === "zoom" && inT < 1 ? 1 + (1 - inT) * .25 : 1);
+    applyLook();
+    if (inT < 1 && tr === "fade") { ctx.fillStyle = `rgba(0,0,0,${1 - inT})`; ctx.fillRect(0, 0, W, H); }
+    if (inT < 1 && tr === "flash") { ctx.fillStyle = `rgba(255,255,255,${(1 - inT) * .9})`; ctx.fillRect(0, 0, W, H); }
   }
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   // label bug
@@ -974,15 +1081,11 @@ function draw() {
     ctx.globalAlpha = a; ctx.fillStyle = "#fff"; hl.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * size * 1.08)); ctx.restore();
   }
   const mode = P.lyricMode || "subtitle";
-  if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
-    const big = mode === "big", a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35)), main = big ? (vert ? 96 : 84) : (vert ? 58 : 46), sub = vert ? 30 : 24, lh = main * 1.14;
-    ctx.save(); ctx.textAlign = "center"; ctx.font = `800 ${main}px "Hanken Grotesk",sans-serif`; const lines = wrapText(c.line, W * (vert ? .84 : .8));
-    if (big) { ctx.fillStyle = `rgba(0,0,0,${.35 * a})`; ctx.fillRect(0, 0, W, H); }
-    const bottom = big ? H * .5 + (lines.length - 1) * lh / 2 : (vert ? H * (TYPES[P.type] && TYPES[P.type].plan === "short" ? .7 : .8) : H * .88);
-    const y0 = bottom - (lines.length - 1) * lh - (c.sub ? sub * 1.6 : 0);
-    ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 18; ctx.fillStyle = `rgba(255,255,255,${a})`; lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * lh));
-    if (c.sub) { ctx.fillStyle = `rgba(232,138,96,${a})`; ctx.font = `700 ${sub}px "Hanken Grotesk",sans-serif`; ctx.fillText(c.sub, W / 2, y0 + (lines.length - 1) * lh + sub * 1.6); }
-    ctx.restore(); } }
+  const vc = !inSlate && !(P.hook && t < 3) ? voCaptionAt() : null;
+  if (vc) drawCaption(vc.text, "", 1, vc.frac, { karaoke: true });
+  else if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
+    const a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35));
+    drawCaption(c.line, c.sub, a, (st - c.t) / Math.max(.3, c.d * .85), { big: mode === "big" }); } }
   // end-slate: markets McLearn Media as the label (length set per video type)
   if (inSlate) {
     const a = Math.min(1, (t - (P.duration - slate)) / Math.min(1.2, slate / 2)); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
@@ -1048,7 +1151,7 @@ function stop() { playing = false; $("playBtn").textContent = "▶ Play"; if (!a
 function seek(x) { t = Math.min(Math.max(0, x), P.duration); if (au.src) { try { au.currentTime = (P.audioStart || 0) + t; } catch {} } $("scrub").value = t; $("tCur").textContent = fmt(t); markActive(true); if (playing) scheduleVoices(); }
 $("playBtn").onclick = () => playing ? stop() : play();
 $("scrub").oninput = (e) => seek(parseFloat(e.target.value));
-document.addEventListener("keydown", (e) => { if (e.code === "Space" && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });
+document.addEventListener("keydown", (e) => { if (e.code === "Space" && !tap && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });
 
 // ---------- Record (real time, with audio) ----------
 let rec = null, chunks = [], lastBlob = null, lastName = "";
@@ -1070,6 +1173,7 @@ $("recBtn").onclick = () => {
   chunks = []; rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6 });
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = () => {
+    keepAwake(false);
     stop(); $("recBtn").classList.remove("on"); $("recBtn").textContent = "● Record video"; $("aspect").disabled = false;
     const ext = mime.includes("mp4") ? "mp4" : "webm"; const blob = new Blob(chunks, { type: mime.split(";")[0] });
     const name = `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_${P.aspect.replace(":", "x")}.${ext}`;
@@ -1077,6 +1181,7 @@ $("recBtn").onclick = () => {
     const a = $("saveLink"); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
     $("recMsg").textContent = `Recorded ${(blob.size / 1048576).toFixed(1)} MB (${ext.toUpperCase()}). Tap Save video.`;
   };
+  keepAwake(true);
   rec.start(1000); $("recBtn").classList.add("on"); $("recBtn").textContent = "■ Stop recording"; $("aspect").disabled = true; $("saveLink").hidden = true;
   $("recMsg").textContent = "Recording in real time — keep this screen open until the song ends.";
   play();
@@ -1247,10 +1352,69 @@ async function loadHelp() {
   } catch { $("helpBody").replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: "The guide couldn't load here. Tap Open as a page." })); }
 }
 
+// ---------- Tap tempo (find the beat by ear) ----------
+let tempoTaps = [], tempoPhase = 0;
+function tempoFinish(apply) {
+  const n = tempoTaps.length; if (n >= 4) {
+    const iv = []; for (let i = 1; i < n; i++) iv.push((tempoTaps[i] - tempoTaps[i - 1]) / 1000);
+    const good = iv.filter((x) => x > .25 && x < 2).sort((a, b) => a - b), med = good[Math.floor(good.length / 2)];
+    if (med && apply) { P.bpm = Math.round(600 / med) / 10; P.beatPhase = Math.round(tempoPhase * 100) / 100; $("bpm").value = P.bpm; save(); $("tempoMsg").textContent = `Tempo set: ${P.bpm} beats per minute. Scenes can now snap to the beat.`; }
+    return med ? Math.round(600 / med) / 10 : 0;
+  }
+  return 0;
+}
+$("tempoBtn").onclick = () => {
+  if (!au.getAttribute("src")) { toast("Add your song first (Step 1)"); return; }
+  if (au.paused) { stop(); audioGraph(); try { au.currentTime = P.audioStart || 0; } catch {} au.play().catch(() => toast("Tap again to start the sound")); tempoTaps = [];
+    $("tempoBtn").textContent = "Tap on every beat"; $("tempoStop").disabled = false; $("tempoMsg").textContent = "Song playing. Tap the button on every beat, 8 times or more."; return; }
+  if (!tempoTaps.length) tempoPhase = au.currentTime; tempoTaps.push(performance.now()); const b = tempoFinish(false);
+  $("tempoMsg").textContent = b ? `${b} beats per minute from ${tempoTaps.length} taps${tempoTaps.length < 8 ? ". Keep tapping." : ". Steady. Tap Stop to use it."}` : `${tempoTaps.length} taps…`;
+};
+$("tempoStop").onclick = () => { au.pause(); const b = tempoFinish(true); if (!b) $("tempoMsg").textContent = "Not enough taps. Tap at least 4 beats, then Stop."; $("tempoBtn").textContent = "Tap tempo"; $("tempoStop").disabled = true; tempoTaps = []; };
+
+// ---------- Snap scene cuts to the beat (CapCut-style beat sync) ----------
+$("snapBtn").onclick = () => {
+  const unitBeats = parseInt($("snapUnit").value, 10) || 4, beat = 60 / (P.bpm || 90), unit = beat * unitBeats, off = P.audioStart || 0, ph = P.beatPhase || 0;
+  const snap = (x) => { const st = x + off; return ph + Math.round((st - ph) / unit) * unit - off; };
+  const sh = P.shots.slice().sort((a, b) => a.start - b.start); let moved = 0;
+  for (let i = 0; i < sh.length - 1; i++) {
+    let b = snap(sh[i].end); b = Math.min(Math.max(b, sh[i].start + beat), sh[i + 1].end - beat); b = Math.round(b * 100) / 100;
+    if (Math.abs(b - sh[i].end) > .009) moved++; sh[i].end = b; sh[i + 1].start = b;
+  }
+  renderShots(); save(); toast(moved ? `${moved} cut${moved > 1 ? "s" : ""} moved onto the beat (${P.bpm} BPM)` : "Cuts were already on the beat");
+};
+
+// ---------- Undo / Redo ----------
+let hist = [JSON.stringify(P)], hi = 0;
+function commitHistory() { const j = JSON.stringify(P); if (hist[hi] === j) return; hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 40) hist.shift(); hi = hist.length - 1; paintUndo(); }
+function paintUndo() { $("undoBtn").disabled = hi <= 0; $("redoBtn").disabled = hi >= hist.length - 1; }
+function restoreHist(i) { hi = i; stop(); P = Object.assign(blank(), JSON.parse(hist[hi])); bindProject(); store.set(LS.proj, hist[hi]); paintUndo(); }
+$("undoBtn").onclick = () => { if (hi > 0) { restoreHist(hi - 1); toast("Undone"); } };
+$("redoBtn").onclick = () => { if (hi < hist.length - 1) { restoreHist(hi + 1); toast("Redone"); } };
+
+// ---------- Keyboard shortcuts ----------
+document.addEventListener("keydown", (e) => {
+  const typing = e.target.closest("input,textarea,select,[contenteditable]"), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && !typing && k === "z") { e.preventDefault(); (e.shiftKey ? $("redoBtn") : $("undoBtn")).click(); return; }
+  if (mod && !typing && k === "y") { e.preventDefault(); $("redoBtn").click(); return; }
+  if (typing || e.target.closest("dialog") || mod) return;
+  if (tap && (e.code === "Space" || e.key === "Enter") && !e.target.closest("button")) { e.preventDefault(); tapHit(); return; }
+  if (e.target.closest(".steps,#tl")) return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); seek(t + (e.key === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 5 : 1)); }
+  if (e.key === "]" || e.key === "[") { const sh = P.shots.slice().sort((a, b) => a.start - b.start), i = sh.findIndex((x) => t >= x.start && t < x.end); const n = sh[Math.max(0, Math.min(sh.length - 1, i + (e.key === "]" ? 1 : -1)))]; if (n) seek(n.start + .01); }
+});
+
+// ---------- Keep the screen awake while recording ----------
+let wake = null;
+async function keepAwake(on) { try { if (on && navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {} }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && rec && rec.state === "recording") logProblem("recording", "Studio hidden while recording", { plain: "You left the studio while it was recording, so that take may skip or freeze.", fix: "Record again and keep the studio on screen until it finishes." });
+});
+
 // ---------- Boot ----------
 bindProject();
 requestAnimationFrame(frame);
-renderProblems();
+renderProblems(); paintUndo();
 let startStep = "home"; try { startStep = localStorage.getItem("mclearn.studio.step") || "home"; } catch {}
 go(startStep);
 runSystemCheck().then(() => { if (token) { resumeJobs(); loadProjects(); } });
