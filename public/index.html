@@ -261,7 +261,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="types" id="types"></div>
       <div class="grid2">
         <label class="f">Length<select id="lenSel"></select></label>
-        <label class="f">Image style (all shots)<select id="styleSel"></select></label>
+        <label class="f">Picture style (all scenes)<select id="styleSel"></select></label>
       </div>
       <div class="grid2">
         <label class="f">Color look<select id="lookSel"></select></label>
@@ -305,13 +305,13 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <h2 id="h-cast"><span class="n">3</span> Cast &amp; face lock</h2>
       <div class="row"><label class="btn">+ Add cast photo<input type="file" id="castIn" accept="image/*" multiple></label></div>
       <div class="cast" id="cast"></div>
-      <p class="note">Tick a photo on a shot and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
+      <p class="note">Tick a photo on a scene and it's sent to the AI as a face reference (up to 3 per shot). Photos are resized and saved as JPEG. Use only photos you have the right to use.</p>
     </section>
 
     <section class="card" aria-labelledby="h-shots">
       <div class="row" style="justify-content:space-between">
         <h2 id="h-shots"><span class="n">3</span> Scenes</h2>
-        <div class="row"><button id="addShot">+ Shot</button><button id="genAll">Make all missing keyframes</button></div>
+        <div class="row"><button id="addShot">+ Scene</button><button id="genAll">Make all missing pictures</button></div>
       </div>
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
@@ -564,7 +564,7 @@ const blank = () => ({
   title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
   character: "", audio: null, cast: [], lyrics: [],
   type: "music", typeChosen: false, targets: [], quality: "1080", texts: [], style: "cinematic", look: "natural", capStyle: "classic", capPos: "bottom", voCaps: true, beatPhase: 0, hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
-  shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
+  shots: [{ id: uid(), title: "SCENE 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
 let P = Object.assign(blank(), load() || {});
 function load() { try { const s = store.get(LS.proj); return s ? JSON.parse(s) : null; } catch { return null; } }
@@ -851,7 +851,7 @@ function renderCast() {
 }
 
 // ---------- Shots ----------
-const MODELS = [["gemini-3.1-flash-image", "AI keyframe (image)"], ["gemini-omni-1.1-flash", "AI video clip (Omni)"]];
+const MODELS = [["gemini-3.1-flash-image", "AI picture"], ["gemini-omni-1.1-flash", "AI video clip (Omni)"]];
 function renderShots() {
   const box = $("shots"); box.replaceChildren();
   P.shots.sort((a, b) => a.start - b.start);
@@ -859,21 +859,21 @@ function renderShots() {
     const el = document.createElement("div"); el.className = "shot"; el.dataset.id = s.id;
     const th = document.createElement("div"); th.className = "thumb"; th.title = "Jump to this shot"; th.tabIndex = 0; th.style.aspectRatio = aspectCss();
     if (s.media) { const m = document.createElement(s.media.type === "video" ? "video" : "img"); m.src = s.media.url; if (m.tagName === "VIDEO") { m.muted = true; m.playsInline = true; m.preload = "metadata"; } m.alt = s.title; th.append(m);
-      const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = s.media.type === "video" ? "AI clip" : "Keyframe"; th.append(tg); }
+      const tg = document.createElement("span"); tg.className = "tag"; tg.textContent = s.media.type === "video" ? "Clip" : "Picture"; th.append(tg); }
     else th.textContent = String(i + 1);
     th.onclick = th.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter") return; seek(s.start + 0.01); };
 
     const body = document.createElement("div"); body.style.cssText = "display:flex;flex-direction:column;gap:8px";
     const head = document.createElement("div"); head.className = "head";
-    const t = document.createElement("input"); t.type = "text"; t.value = s.title; t.setAttribute("aria-label", "Shot title"); t.onchange = () => { s.title = t.value; save(); };
+    const t = document.createElement("input"); t.type = "text"; t.value = s.title; t.setAttribute("aria-label", "Scene title"); t.onchange = () => { s.title = t.value; save(); };
     const times = document.createElement("div"); times.className = "times";
     const st = numIn(s.start, "Start (s)", (v) => { s.start = v; save(); retime(); });
     const en = numIn(s.end, "End (s)", (v) => { s.end = v; save(); retime(); });
-    const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete shot");
-    del.onclick = () => { if (P.shots.length < 2) return toast("A project needs at least one shot"); P.shots = P.shots.filter((x) => x !== s); renderShots(); save(); };
+    const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.setAttribute("aria-label", "Delete scene");
+    del.onclick = () => { if (P.shots.length < 2) return toast("A project needs at least one scene"); P.shots = P.shots.filter((x) => x !== s); renderShots(); save(); };
     times.append(st, document.createTextNode("–"), en); head.append(t, times, del);
 
-    const pr = document.createElement("textarea"); pr.value = s.prompt; pr.placeholder = "Describe the shot: location, lighting, camera, action…"; pr.setAttribute("aria-label", "Shot prompt");
+    const pr = document.createElement("textarea"); pr.value = s.prompt; pr.placeholder = "Describe the shot: location, lighting, camera, action…"; pr.setAttribute("aria-label", "Scene description");
     pr.oninput = () => { s.prompt = pr.value; save(); };
 
     const opts = document.createElement("div"); opts.className = "row";
@@ -881,7 +881,7 @@ function renderShots() {
     MODELS.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); }); sel.value = s.model;
     sel.onchange = () => { s.model = sel.value; save(); };
     const ch = chk("Uses character", s.useCharacter, (v) => { s.useCharacter = v; save(); });
-    const sty = document.createElement("select"); sty.setAttribute("aria-label", "Image style for this shot"); sty.style.width = "auto";
+    const sty = document.createElement("select"); sty.setAttribute("aria-label", "Picture style for this scene"); sty.style.width = "auto";
     sty.append(new Option("Style: project default", "")); STYLES.forEach(([v, l]) => sty.append(new Option(l, v))); sty.value = s.style || "";
     sty.onchange = () => { s.style = sty.value; save(); };
     const nch = document.createElement("select"); nch.setAttribute("aria-label", "How many image choices"); nch.style.width = "auto";
@@ -925,7 +925,7 @@ function chk(text, on, cb) { const l = document.createElement("label"); l.classN
 function setStatus(s, text, kind) { const el = $("st-" + s.id); if (el) { el.textContent = text; el.className = "status " + (kind || ""); } }
 $("addShot").onclick = () => {
   const last = P.shots[P.shots.length - 1]; const start = last ? last.end : 0;
-  P.shots.push({ id: uid(), title: "SHOT " + (P.shots.length + 1), start, end: Math.min(P.duration, start + 8) || start + 8, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null });
+  P.shots.push({ id: uid(), title: "SCENE " + (P.shots.length + 1), start, end: Math.min(P.duration, start + 8) || start + 8, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null });
   renderShots(); save();
 };
 
@@ -949,7 +949,7 @@ function buildPrompt(s) {
 async function generate(s, btn) {
   if (btn) btn.disabled = true;
   const video = s.model.startsWith("gemini-omni");
-  setStatus(s, video ? "Sending to Omni…" : (s.choices > 1 ? `Making ${s.choices} choices…` : "Making keyframe…"), "busy");
+  setStatus(s, video ? "Sending to Omni…" : (s.choices > 1 ? `Making ${s.choices} choices…` : "Making picture…"), "busy");
   try {
     const { status, data } = await api("/generate", { method: "POST", json: {
       model: s.model, prompt: buildPrompt(s), aspectRatio: P.aspect, references: s.refs, variations: video ? 1 : (s.choices || 1),
@@ -958,7 +958,7 @@ async function generate(s, btn) {
     else { s.media = { type: data.type === "video" ? "video" : "image", url: data.mediaUrl, r2Key: data.r2Key }; s.job = null;
       s.options = data.options && data.options.length > 1 ? data.options.map((o) => ({ url: o.mediaUrl, r2Key: o.r2Key })) : null; save(); renderShots();
       if (s.options) toast(`${s.title}: ${s.options.length} choices ready — tap one`);
-      if (!s.options) toast(`${s.title}: ${data.type === "video" ? "clip" : "keyframe"} ready` + (data.referencesUsed ? ` (${data.referencesUsed} face reference${data.referencesUsed > 1 ? "s" : ""})` : "")); }
+      if (!s.options) toast(`${s.title}: ${data.type === "video" ? "clip" : "picture"} ready` + (data.referencesUsed ? ` (${data.referencesUsed} face reference${data.referencesUsed > 1 ? "s" : ""})` : "")); }
     if (video) health(true);
   } catch (e) { setStatus(s, e.message, "err"); }
   finally { if (btn) btn.disabled = false; }
@@ -984,10 +984,10 @@ let genArmed = 0;
 $("genAll").onclick = async () => {
   // Keyframes only — video shots are never batch-sent, so the daily video budget is spent on purpose.
   const todo = P.shots.filter((s) => !s.media && !s.job && !s.model.startsWith("gemini-omni"));
-  if (!todo.length) return toast("Every keyframe shot already has media");
+  if (!todo.length) return toast("Every picture scene already has a picture or clip");
   const n = todo.reduce((a, x) => a + (x.choices || 1), 0);
-  if (Date.now() - genArmed > 5000) { genArmed = Date.now(); $("genAll").textContent = `Tap again to make ${n} picture${n > 1 ? "s" : ""}`; setTimeout(() => { if (genArmed) { genArmed = 0; $("genAll").textContent = "Make all missing keyframes"; } }, 5000); return; }
-  genArmed = 0; $("genAll").textContent = "Make all missing keyframes";
+  if (Date.now() - genArmed > 5000) { genArmed = Date.now(); $("genAll").textContent = `Tap again to make ${n} picture${n > 1 ? "s" : ""}`; setTimeout(() => { if (genArmed) { genArmed = 0; $("genAll").textContent = "Make all missing pictures"; } }, 5000); return; }
+  genArmed = 0; $("genAll").textContent = "Make all missing pictures";
   $("genAll").disabled = true;
   for (const s of todo) await generate(s);
   $("genAll").disabled = false;
