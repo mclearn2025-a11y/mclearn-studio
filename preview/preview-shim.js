@@ -29,7 +29,7 @@
   const DB = { prepare(sql) { return {
     a: [], bind(...a) { this.a = a; return this; },
     async run() { const a = this.a;
-      if (sql.startsWith("DELETE") && sql.includes("studio_projects")) T.p.delete(a[0]);
+      if (/^\s*DELETE FROM studio_projects/.test(sql)) T.p.delete(a[0]);
       else if (sql.includes("studio_projects")) T.p.set(a[0], { payload: a[1], updated_at: a[2] });
       else if (sql.includes("video_usage")) T.u.set(a[0], (T.u.get(a[0]) || 0) + 1);
       else if (sql.includes("video_jobs")) T.j.set(a[0], { r2_key: a[1] }); },
@@ -37,8 +37,7 @@
       if (sql.includes("FROM studio_projects")) return T.p.get(a[0]) || null;
       if (sql.includes("FROM video_usage")) { const c = T.u.get(a[0]); return c == null ? null : { count: c }; }
       if (sql.includes("FROM video_jobs")) return T.j.get(a[0]) || null; return null; },
-    async all() { return { results: [...T.p].map(([id, r]) => { let p = {}; try { p = JSON.parse(r.payload); } catch {}
-      return { id, updated_at: r.updated_at, title: p.title || null, type: p.type || null }; }).sort((x, y) => String(y.updated_at).localeCompare(String(x.updated_at))) }; },
+    async all() { return { results: [...T.p].sort((x, y) => y[1].updated_at - x[1].updated_at).map(([id, r]) => { let j = {}; try { j = JSON.parse(r.payload); } catch {} return { id, updated_at: r.updated_at, title: j.title || null, type: j.type || null }; }) }; },
   }; } };
   const env = {
     DB, MEDIA_KV: kv, GEMINI_API_KEY: "preview", STUDIO_ACCESS_TOKEN: TOKEN, DAILY_VIDEO_LIMIT: "10",
