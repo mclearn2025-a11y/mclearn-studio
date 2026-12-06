@@ -38,6 +38,16 @@ mclearn-studio/
 - **Cloud save / Cloud load** with project ID `who-am-i-master` to move between iPhone, iPad and Chromebook.
 - **Record video** → plays the whole song in real time with lyrics and the McLearn Media end-slate, then **Save video**.
 
+## What the studio does (December 2026)
+- **Step-by-step layout:** Home dashboard → Song → Type & look → Scenes → Voice & words → Finish & post → How to use (`help.html`).
+- **Home:** self-ticking checklist, My projects (open/remove), System check, Problems log with fixes and a copyable report.
+- **Song & lyrics:** drop-zone upload, tap-along lyric timing, tap tempo.
+- **Scenes:** AI keyframes with face lock, 12 styles, 1–4 choices, AI video clips, your own media, camera motion, 6 transitions, beat-snapped cuts, script to scenes.
+- **Voice & words:** 30 AI voices, Make all voices, auto-fit scenes to narration, 5 caption styles incl. word pop, voice-over captions, on-screen text cards.
+- **Look:** 6 color looks, 8 video types (music video, lyric video, TikTok, Reels, Facebook feed, promo, story, visualizer).
+- **Finish & post:** platform checker (TikTok, Instagram Reels, Facebook Reels, YouTube Shorts, YouTube, X) with Reshape / Trim to fit, cover maker, 1080p/720p recording, captions for every platform incl. YouTube chapters and X length check.
+- **Safety nets:** undo/redo, plain-language errors, screen kept awake while recording, cost prompts before bulk AI work.
+
 ## Video types (Studio → "What are you making?")
 Full music video · Lyric video · TikTok short (15/30/60 s) · Facebook/Instagram Reel (15–90 s) · Facebook feed post (4:5) · Release promo/ad (auto voice-over script) · Story/short film (narration) · Audio visualizer (square, music-reactive bars).
 Each sets the shape, length, shot plan, lyric look, hook text and end-card length. Song, lyrics, cast and voice-overs carry over.

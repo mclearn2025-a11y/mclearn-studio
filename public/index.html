@@ -149,6 +149,15 @@ dialog form{display:flex;flex-direction:column;gap:12px}
 .help h3{font-family:Fraunces,Georgia,serif;font-size:1rem;margin-top:6px}
 .help p,.help li{font-size:.88rem;line-height:1.55}.help ol,.help ul{padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .saved{font-size:.72rem;color:var(--muted)}
+.plat{display:flex;flex-wrap:wrap;gap:6px}
+.plat .chk{border:1px solid var(--line);border-radius:99px;padding:4px 12px;min-height:40px}
+.fit{display:flex;flex-direction:column;gap:6px}
+.fitrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:.84rem;padding:6px 0;border-bottom:1px solid var(--line)}
+.fitrow:last-child{border-bottom:0}.fitrow .ic{width:18px;height:18px;border-radius:50%;margin-top:2px}
+.fitrow.ok .ic{background:var(--ok)}.fitrow.warn .ic{background:var(--warn)}.fitrow.bad .ic{background:var(--bad)}
+.fitrow small{display:block;color:var(--muted)}.fitrow .row{margin-top:4px}
+.coverimg{max-width:100%;max-height:320px;border-radius:var(--r1);border:1px solid var(--line);align-self:flex-start}
+.txi{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:8px}
 footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -307,8 +316,23 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
       <div class="row"><select id="snapUnit" aria-label="Snap cuts to every" style="width:auto"><option value="1">Every beat</option><option value="4" selected>Every bar (4 beats)</option><option value="8">Every 2 bars</option></select><button id="snapBtn">Snap cuts to the beat</button><span class="muted">Uses the tempo from Step 2.</span></div>
       <div class="shots" id="shots"></div>
     </section>
+
+    <section class="card" aria-labelledby="h-script">
+      <h2 id="h-script"><span class="n">3</span> Script to scenes (stories, films, promos)</h2>
+      <p class="muted">Paste a script. Each paragraph becomes a scene with its words ready as a voice-over. To describe the picture separately, start the paragraph with it in square brackets: <code>[Rainy street at night] He walked home alone…</code></p>
+      <label class="f">Script<textarea id="scriptText" style="min-height:160px" placeholder="Paragraph one…&#10;&#10;Paragraph two…"></textarea></label>
+      <div class="grid2"><label class="f">Narrator voice<select id="scriptVoice"></select></label><label class="f">Delivery<select id="scriptStyle"></select></label></div>
+      <div class="row"><button id="scriptBuild" class="pri">Build scenes</button><button id="fitVo">Fit scenes to voice lengths</button></div>
+      <p class="muted" id="scriptMsg"></p>
+    </section>
     </div>
     <div class="panel" role="tabpanel" id="panel-voice" aria-labelledby="tab-voice" data-panel="voice" hidden>
+    <section class="card" aria-labelledby="h-text">
+      <div class="row" style="justify-content:space-between"><h2 id="h-text"><span class="n">4</span> On-screen text</h2><button id="addText">+ Text</button></div>
+      <div id="texts" style="display:flex;flex-direction:column;gap:10px"></div>
+      <p class="muted">Titles, "OUT NOW", credits, a call to action. Uses your caption style.</p>
+    </section>
+
     <section class="card" aria-labelledby="h-capstyle">
       <h2 id="h-capstyle"><span class="n">4</span> Caption style</h2>
       <div class="grid2">
@@ -322,7 +346,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     <section class="card" aria-labelledby="h-vo">
       <div class="row" style="justify-content:space-between">
         <h2 id="h-vo"><span class="n">4</span> Voice-overs</h2>
-        <button id="addVo">+ Voice-over</button>
+        <div class="row"><button id="addVo">+ Voice-over</button><button id="makeAllVo">Make all voices</button></div>
       </div>
       <label class="chk"><input type="checkbox" id="duckOn" checked> Lower the music while a voice is speaking</label>
       <div id="vos" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -333,14 +357,32 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 16px 30px
     <section class="card" aria-labelledby="h-fin">
       <h2 id="h-fin"><span class="n">5</span> Record your video</h2>
       <ol class="check" id="finCheck"></ol>
+      <label class="f" style="max-width:320px">Video quality<select id="quality"><option value="1080">Best (1080p)</option><option value="720">Smaller file (720p), for older phones and long videos</option></select></label>
       <div class="row"><button id="finRec" class="pri">● Record video</button><button id="finPlay">▶ Watch it first</button></div>
+      <p class="muted" id="finWarn"></p>
       <p class="note">Recording plays your whole video in real time, so a 30-second TikTok takes 30 seconds. Keep this screen open and awake until it finishes, then tap <b>Save video</b> under the preview. iPhone and iPad save MP4; Chromebook saves MP4 or WebM.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-plat">
+      <h2 id="h-plat"><span class="n">5</span> Where are you posting?</h2>
+      <div class="plat" id="platPick"></div>
+      <div class="fit" id="platFit"></div>
+      <p class="note">Limits as of December 2026. Platforms change them often; if an upload is refused, check the app's own limit.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-cover">
+      <h2 id="h-cover"><span class="n">5</span> Cover / thumbnail</h2>
+      <p class="muted">Move the preview to the moment you want (drag the timeline), type a title, then tap Make cover. Use it as your YouTube thumbnail or TikTok cover.</p>
+      <label class="f">Cover title<input type="text" id="coverTitle" maxlength="60"></label>
+      <div class="row"><button id="coverMake" class="pri">Make cover</button><button id="coverSave" hidden>Save cover image</button></div>
+      <img id="coverImg" class="coverimg" alt="Cover preview" hidden>
     </section>
 
     <section class="card" aria-labelledby="h-cap">
       <h2 id="h-cap"><span class="n">5</span> Post caption</h2>
-      <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
+      <div class="row"><select id="capPlat" style="width:auto" aria-label="Platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube Shorts</option><option value="youtubelong">YouTube video (with chapters)</option><option value="x">X</option></select><button id="capBuild">Write caption</button><button id="capCopy" class="pri">Copy</button></div>
       <textarea id="caption" style="min-height:140px" aria-label="Post caption"></textarea>
+      <span class="muted" id="capCount"></span>
       <p class="note">TikTok and Facebook ask creators to label realistic AI-made visuals. Switch on the platform's AI-generated label when you post.</p>
     </section>
     </div>
@@ -521,7 +563,7 @@ $("keysForm").addEventListener("submit", async (e) => {
 const blank = () => ({
   title: "Untitled McLearn Media Project", projectId: "project-" + uid(), aspect: "16:9", duration: 60, bpm: 90,
   character: "", audio: null, cast: [], lyrics: [],
-  type: "music", typeChosen: false, style: "cinematic", look: "natural", capStyle: "classic", capPos: "bottom", voCaps: true, beatPhase: 0, hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
+  type: "music", typeChosen: false, targets: [], quality: "1080", texts: [], style: "cinematic", look: "natural", capStyle: "classic", capPos: "bottom", voCaps: true, beatPhase: 0, hook: "", audioStart: 0, slateSecs: 6, lyricMode: "subtitle", duck: true, voices: [], caption: "", platform: "tiktok",
   shots: [{ id: uid(), title: "SHOT 1", start: 0, end: 60, prompt: "", model: "gemini-3.1-flash-image", useCharacter: false, refs: [], media: null, job: null }],
 });
 let P = Object.assign(blank(), load() || {});
@@ -540,6 +582,9 @@ function bindProject() {
   const ms = [...new Set(P.shots.map((x) => x.motion || "auto"))]; $("motionAll").value = ms.length === 1 && ms[0] !== "auto" ? ms[0] : "mixed";
   setAspect(); renderTypes(); renderShots(); renderCast(); renderVoices(); fillStartLines(); paintAudio(); retime();
   $("tapText").value = (P.lyrics || []).map((c) => c.line).join("\n"); renderChecklist(); renderTimeline();
+  $("quality").value = P.quality || "1080"; $("coverTitle").value = P.coverTitle || (P.title || "").split("—")[0].trim();
+  if (!$("scriptVoice").options.length) { VOICES.forEach(([n, d]) => $("scriptVoice").append(new Option(`${n} — ${d}`, n))); VO_STYLES.filter((x) => x[0] !== "custom").forEach(([k, l]) => $("scriptStyle").append(new Option(l, k))); $("scriptVoice").value = "Gacrux"; $("scriptStyle").value = "narrator"; }
+  renderTexts(); renderPlatforms(); finWarn();
 }
 $("title").oninput = (e) => { P.title = e.target.value; save(); };
 $("pid").onchange = (e) => { P.projectId = e.target.value.trim().replace(/[^\w.-]/g, "-") || P.projectId; e.target.value = P.projectId; save(); };
@@ -654,31 +699,47 @@ function renderVoices() {
   renderTimeline(); renderChecklist();
 }
 function lab(text, ctl) { const l = document.createElement("label"); l.className = "f"; l.append(document.createTextNode(text), ctl); return l; }
-async function makeVoice(v, btn, sum) {
+async function makeVoice(v, btn, sum, quiet) {
   if (!v.text.trim()) { toast("Write the words first"); return; }
-  btn.disabled = true; sum.className = "status busy"; sum.textContent = "Making voice…";
+  if (btn) btn.disabled = true; if (sum) { sum.className = "status busy"; sum.textContent = "Making voice…"; }
   try {
     const style = v.stylePreset === "custom" ? v.style : (VO_STYLES.find((x) => x[0] === v.stylePreset) || [])[2];
     const { data } = await api("/voice", { method: "POST", json: { text: v.text, voice: v.voice, style } });
     v.media = { url: data.mediaUrl, r2Key: data.r2Key, seconds: data.seconds || 0 }; voBuffers.delete(data.mediaUrl);
-    save(); renderVoices(); toast(`Voice ready: ${data.voice}, ${(data.seconds || 0).toFixed(1)} s`);
-  } catch (e) { sum.className = "status err"; sum.textContent = e.message; btn.disabled = false; }
+    save(); if (!quiet) { renderVoices(); toast(`Voice ready: ${data.voice}, ${(data.seconds || 0).toFixed(1)} s`); }
+    return true;
+  } catch (e) { if (sum) { sum.className = "status err"; sum.textContent = e.message; } if (btn) btn.disabled = false; if (quiet) throw e; }
 }
 
 // ---------- Post caption ----------
-const TAGS = { tiktok: "#NewMusic #IndieArtist #fyp", facebook: "#NewMusic #IndependentArtist", instagram: "#NewMusic #IndieArtist #Reels", youtube: "#Shorts #NewMusic" };
+const TAGS = { tiktok: "#NewMusic #IndieArtist #fyp", facebook: "#NewMusic #IndependentArtist", instagram: "#NewMusic #IndieArtist #Reels", youtube: "#Shorts #NewMusic", youtubelong: "#MusicVideo #NewMusic", x: "#NewMusic" };
+// YouTube chapters: first at 0:00, at least 3, each 10 seconds or longer.
+function chapters() {
+  const sh = P.shots.slice().sort((a, b) => a.start - b.start).filter((x) => x.start < P.duration); const out = [];
+  sh.forEach((x) => { const name = (x.title || "Scene").replace(/^(ACT|SCENE)\s+([IVX0-9]+):?\s*/i, (m) => m.trim().replace(/:$/, "") + " ").trim();
+    if (!out.length || x.start - out[out.length - 1].t >= 10) out.push({ t: out.length ? x.start : 0, name }); });
+  while (out.length > 1 && P.duration - out[out.length - 1].t < 10) out.pop();
+  return out.length >= 3 ? out.map((c) => `${fmt(c.t)} ${c.name}`) : [];
+}
+const xLen = (txt) => txt.replace(/https?:\/\/\S+/g, "x".repeat(23)).length; // X counts every link as 23 characters
 function buildCaption() {
   const plat = $("capPlat").value, song = (P.title || "").split("—")[0].trim(), hook = (P.hook || "").trim();
   const tag = (x) => "#" + String(x).replace(/[^\w]/g, "");
   const tags = [tag(brand.artist), tag(brand.label.replace(/LLC/i, "")), TAGS[plat]].join(" ");
+  if (plat === "x") return `${hook || `"${song}"`}, new from ${brand.artist} on ${brand.label}. Full song: ${brand.fanPage}\n#${brand.artist.replace(/\W/g, "")} #NewMusic`;
+  if (plat === "youtubelong") { const ch = chapters();
+    return [`${song} | ${brand.artist} (Official Video)`, "", `${brand.artist} on ${brand.label}. Written and produced by ${brand.writerProducer}.`, `Full song and more: ${brand.fanPage}`, "",
+      ...(ch.length ? ["Chapters:", ...ch, ""] : ["(Chapters need 3 or more scenes of 10 seconds or longer.)", ""]), tags].join("\n"); }
   const lines = plat === "facebook"
     ? [hook || song, "", `New music from ${brand.artist}, out now on ${brand.label}. Stream "${song}" everywhere.`, `Full song and more: ${brand.fanPage}`, "", tags]
     : [hook ? `${hook}` : `"${song}"`, `New from ${brand.artist} on ${brand.label}. Full song: link in bio`, `${brand.fanPage}`, tags];
   return lines.join("\n");
 }
-$("capBuild").onclick = () => { P.caption = buildCaption(); $("caption").value = P.caption; save(); };
-$("capPlat").onchange = (e) => { P.platform = e.target.value; P.caption = buildCaption(); $("caption").value = P.caption; save(); };
-$("caption").oninput = (e) => { P.caption = e.target.value; save(); };
+$("capBuild").onclick = () => { P.caption = buildCaption(); $("caption").value = P.caption; save(); capCount(); };
+$("capPlat").onchange = (e) => { P.platform = e.target.value; P.caption = buildCaption(); $("caption").value = P.caption; save(); capCount(); };
+$("caption").oninput = (e) => { P.caption = e.target.value; save(); capCount(); };
+function capCount() { const v = $("caption").value, plat = $("capPlat").value; const n = plat === "x" ? xLen(v) : v.length;
+  $("capCount").textContent = plat === "x" ? `${n} of 280 characters on X${n > 280 ? ". Too long for free accounts: shorten it." : ""}` : `${n} characters`; }
 $("capCopy").onclick = async () => { try { await navigator.clipboard.writeText($("caption").value || buildCaption()); toast("Caption copied"); } catch { $("caption").select(); toast("Select the text and copy it"); } };
 
 let newArmed = 0;
@@ -925,7 +986,7 @@ $("genAll").onclick = async () => {
   const todo = P.shots.filter((s) => !s.media && !s.job && !s.model.startsWith("gemini-omni"));
   if (!todo.length) return toast("Every keyframe shot already has media");
   const n = todo.reduce((a, x) => a + (x.choices || 1), 0);
-  if (Date.now() - genArmed > 5000) { genArmed = Date.now(); $("genAll").textContent = `Tap again to make ${n} picture${n > 1 ? "s" : ""}`; setTimeout(() => { $("genAll").textContent = "Make all missing keyframes"; }, 5000); return; }
+  if (Date.now() - genArmed > 5000) { genArmed = Date.now(); $("genAll").textContent = `Tap again to make ${n} picture${n > 1 ? "s" : ""}`; setTimeout(() => { if (genArmed) { genArmed = 0; $("genAll").textContent = "Make all missing keyframes"; } }, 5000); return; }
   genArmed = 0; $("genAll").textContent = "Make all missing keyframes";
   $("genAll").disabled = true;
   for (const s of todo) await generate(s);
@@ -963,7 +1024,7 @@ function mediaEl(m) {
 function aspectCss() { return (P.aspect || "16:9").replace(":", "/"); }
 function setAspect() { const [w, h] = ASPECTS[P.aspect] || ASPECTS["16:9"]; cv.width = w; cv.height = h; document.querySelectorAll(".thumb,.opt").forEach((x) => x.style.aspectRatio = aspectCss()); }
 const songT = () => (P.audioStart || 0) + t; // lyrics are timed to the song; the video may start mid-song
-function retime() { $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); renderTimeline(); }
+function retime() { $("dur").value = P.duration; $("scrub").max = P.duration; $("tDur").textContent = fmt(P.duration); renderTimeline(); if ($("platFit")) { renderPlatforms(); finWarn(); } }
 function shotAt(time) { return P.shots.find((s) => time >= s.start && time < s.end) || null; }
 let activeId = null, activeVid = null;
 function markActive(force) {
@@ -1011,14 +1072,14 @@ function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 // Captions: Classic, Word pop (word-by-word highlight), Boxed, Outline, Neon.
 function drawCaption(text, sub, a, frac, opts = {}) {
   const W = cv.width, H = cv.height, vert = H > W, style = P.capStyle || "classic", big = !!opts.big;
-  const main = big ? (vert ? 96 : 84) : (vert ? 58 : 46), subSz = vert ? 30 : 24, lh = main * 1.16;
+  const main = Math.round((big ? (vert ? 96 : 84) : (vert ? 58 : 46)) * (opts.scale || 1)), subSz = vert ? 30 : 24, lh = main * 1.16;
   let txt = String(text).replace(/\s+/g, " ").trim(); if (style === "pop") txt = txt.toUpperCase();
   ctx.save(); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.font = `800 ${main}px "Hanken Grotesk",sans-serif`;
   const lines = wrapText(txt, W * (vert ? .84 : .8)), blockH = (lines.length - 1) * lh + (sub ? subSz * 1.6 : 0);
-  const pos = big ? "middle" : (P.capPos || "bottom"), shortV = vert && TYPES[P.type] && TYPES[P.type].plan === "short";
+  const pos = opts.pos || (big ? "middle" : (P.capPos || "bottom")), shortV = vert && TYPES[P.type] && TYPES[P.type].plan === "short";
   const y0 = pos === "top" ? H * (vert ? .2 : .14) + main : pos === "middle" ? H * .5 - blockH / 2 + main * .35 : (vert ? H * (shortV ? .7 : .8) : H * .88) - blockH;
   if (big) { ctx.fillStyle = `rgba(0,0,0,${.35 * a})`; ctx.fillRect(0, 0, W, H); }
-  const total = txt.split(" ").length, hiIdx = style === "pop" || opts.karaoke ? Math.min(total - 1, Math.floor(Math.max(0, frac) * total)) : -1;
+  const total = txt.split(" ").length, hiIdx = !opts.noHighlight && (style === "pop" || opts.karaoke) ? Math.min(total - 1, Math.floor(Math.max(0, frac) * total)) : -1;
   let wi = 0; const space = ctx.measureText(" ").width;
   lines.forEach((ln, li) => {
     const y = y0 + li * lh, lw = ctx.measureText(ln).width; let x = W / 2 - lw / 2;
@@ -1061,6 +1122,7 @@ function draw() {
   }
   const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   // label bug
+  if (cleanFrame) return;
   ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = "rgba(246,238,230,.6)"; ctx.font = `700 ${vert ? 26 : 20}px "Hanken Grotesk",sans-serif`;
   ctx.fillText(`${brand.artist} // ${brand.label.toUpperCase()}`, vert ? 48 : 56, vert ? 96 : 60); ctx.restore();
   // lyrics
@@ -1081,11 +1143,14 @@ function draw() {
     ctx.globalAlpha = a; ctx.fillStyle = "#fff"; hl.forEach((l, i) => ctx.fillText(l, W / 2, y0 + i * size * 1.08)); ctx.restore();
   }
   const mode = P.lyricMode || "subtitle";
+  if (cleanFrame) return;
   const vc = !inSlate && !(P.hook && t < 3) ? voCaptionAt() : null;
   if (vc) drawCaption(vc.text, "", 1, vc.frac, { karaoke: true });
   else if ($("lyrOn").checked && mode !== "off" && !inSlate && !(P.hook && t < 3)) { const st = songT(); const c = P.lyrics.find((c) => st >= c.t && st <= c.t + c.d); if (c) {
     const a = Math.max(0, Math.min(1, (st - c.t) / .35, (c.t + c.d - st) / .35));
     drawCaption(c.line, c.sub, a, (st - c.t) / Math.max(.3, c.d * .85), { big: mode === "big" }); } }
+  // on-screen text cards
+  if (!inSlate) (P.texts || []).forEach((x) => { if (x.text && t >= x.start && t < x.end) { const a = Math.max(0, Math.min(1, (t - x.start) / .3, (x.end - t) / .3)); drawCaption(x.text, "", a, -1, { pos: x.pos || "middle", scale: x.size === "small" ? .7 : 1.25, noHighlight: true }); } });
   // end-slate: markets McLearn Media as the label (length set per video type)
   if (inSlate) {
     const a = Math.min(1, (t - (P.duration - slate)) / Math.min(1.2, slate / 2)); ctx.save(); ctx.fillStyle = `rgba(13,11,10,${a})`; ctx.fillRect(0, 0, W, H);
@@ -1113,7 +1178,9 @@ function frame(now) {
     if (t >= P.duration) { t = P.duration; stop(); if (rec && rec.state === "recording") rec.stop(); }
     $("scrub").value = t; $("tCur").textContent = fmt(t);
   }
-  markActive(); draw(); requestAnimationFrame(frame);
+  markActive(); draw();
+  if (recCv && rec && rec.state === "recording") recCv.getContext("2d").drawImage(cv, 0, 0, recCv.width, recCv.height);
+  requestAnimationFrame(frame);
 }
 let actx = null, recDest = null, srcNode = null, musicGain = null, voBus = null, analyser = null, freq = null;
 function audioGraph() {
@@ -1154,7 +1221,7 @@ $("scrub").oninput = (e) => seek(parseFloat(e.target.value));
 document.addEventListener("keydown", (e) => { if (e.code === "Space" && !tap && !e.target.closest("input,textarea,select,button,label,dialog")) { e.preventDefault(); $("playBtn").click(); } });
 
 // ---------- Record (real time, with audio) ----------
-let rec = null, chunks = [], lastBlob = null, lastName = "";
+let rec = null, chunks = [], lastBlob = null, lastName = "", recCv = null, cleanFrame = false;
 // Inside a Claude page, plain downloads are blocked; use the platform's save capability when it's offered.
 let dl = null;
 try { if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then((d) => { dl = d; }).catch(() => {}); } catch {}
@@ -1169,11 +1236,13 @@ $("recBtn").onclick = () => {
   if (rec && rec.state === "recording") { rec.stop(); return; }
   const mime = pickMime(); if (!mime || !cv.captureStream) { $("recMsg").textContent = "This browser can't record — use Chrome on your Chromebook, or Safari 16+ on iPhone/iPad."; return; }
   audioGraph(); stop(); seek(0);
-  const stream = cv.captureStream(30); if (recDest) recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
-  chunks = []; rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6 });
+  const q = P.quality === "720" ? 2 / 3 : 1, long = P.duration > 180;
+  if (q < 1) { recCv = document.createElement("canvas"); recCv.width = Math.round(cv.width * q / 2) * 2; recCv.height = Math.round(cv.height * q / 2) * 2; } else recCv = null;
+  const stream = (recCv || cv).captureStream(30); if (recDest) recDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+  chunks = []; rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: q < 1 ? (long ? 2.5e6 : 4e6) : (long ? 5e6 : 8e6) });
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = () => {
-    keepAwake(false);
+    keepAwake(false); recCv = null;
     stop(); $("recBtn").classList.remove("on"); $("recBtn").textContent = "● Record video"; $("aspect").disabled = false;
     const ext = mime.includes("mp4") ? "mp4" : "webm"; const blob = new Blob(chunks, { type: mime.split(";")[0] });
     const name = `${(P.title || "McLearn_Media").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_${P.aspect.replace(":", "x")}.${ext}`;
@@ -1351,6 +1420,132 @@ async function loadHelp() {
     $("helpBody").replaceChildren(...[...main.childNodes].map((n) => document.importNode(n, true))); helpLoaded = true;
   } catch { $("helpBody").replaceChildren(Object.assign(document.createElement("p"), { className: "muted", textContent: "The guide couldn't load here. Tap Open as a page." })); }
 }
+
+// ---------- Where are you posting? (platform checker) ----------
+const PLATFORMS = [
+  { k: "tiktok", label: "TikTok", shapes: ["9:16"], max: 600, best: [20, 35], note: "Up to 10 min in the app (60 min by upload)." },
+  { k: "igreels", label: "Instagram Reels", shapes: ["9:16"], max: 1200, soft: 180, best: [15, 45], note: "Reels over 3 min aren't shown to new viewers." },
+  { k: "fbreels", label: "Facebook Reels", shapes: ["9:16", "4:5"], max: 0, best: [15, 30], note: "No fixed length limit." },
+  { k: "shorts", label: "YouTube Shorts", shapes: ["9:16", "1:1"], max: 180, best: [15, 45], note: "Up to 3 minutes." },
+  { k: "youtube", label: "YouTube", shapes: ["16:9"], max: 900, best: null, note: "15 min until your channel is verified." },
+  { k: "x", label: "X", shapes: ["16:9", "1:1", "9:16", "4:5"], max: 140, best: [6, 60], note: "2 min 20 s on free accounts; longer with Premium." },
+];
+function renderPlatforms() {
+  const pick = $("platPick"); if (!pick) return;
+  if (!P.targets || !P.targets.length) P.targets = [{ tiktok: "tiktok", reel: "igreels", feed: "fbreels", promo: "tiktok", music: "youtube", lyric: "youtube", story: "youtube", visualizer: "shorts" }[P.type] || "tiktok"];
+  if (!pick.children.length) PLATFORMS.forEach((pl) => { const l = document.createElement("label"); l.className = "chk"; const i = document.createElement("input"); i.type = "checkbox"; i.value = pl.k;
+    i.onchange = () => { P.targets = PLATFORMS.filter((x) => pick.querySelector(`input[value="${x.k}"]`).checked).map((x) => x.k); save(); renderPlatforms(); }; l.append(i, document.createTextNode(pl.label)); pick.append(l); });
+  pick.querySelectorAll("input").forEach((i) => { i.checked = P.targets.includes(i.value); });
+  const box = $("platFit"); box.replaceChildren();
+  const chosen = PLATFORMS.filter((x) => P.targets.includes(x.k));
+  chosen.forEach((pl) => {
+    let lvl = "ok"; const msgs = [], fixes = [];
+    if (!pl.shapes.includes(P.aspect)) { lvl = "warn"; msgs.push(`Your video is ${P.aspect}; ${pl.label} looks best at ${pl.shapes[0]}.`); fixes.push([`Reshape to ${pl.shapes[0]}`, () => { P.aspect = pl.shapes[0]; setAspect(); renderShots(); save(); renderPlatforms(); toast(`Shape changed to ${pl.shapes[0]}. Check your scenes still look right.`); }]); }
+    if (pl.max && P.duration > pl.max) { lvl = "bad"; msgs.push(`Too long: ${fmt(P.duration)} is over the ${fmt(pl.max)} limit.`); fixes.push([`Trim to ${fmt(pl.max)}`, () => trimTo(pl.max)]); }
+    else if (pl.soft && P.duration > pl.soft) { if (lvl === "ok") lvl = "warn"; msgs.push(pl.note); }
+    if (pl.best && (P.duration < pl.best[0] || P.duration > pl.best[1])) msgs.push(`Does best at ${pl.best[0]}–${pl.best[1]} seconds.`);
+    if (lvl === "ok") msgs.unshift(`Fits: ${P.aspect}, ${fmt(P.duration)}.`);
+    const r = document.createElement("div"); r.className = "fitrow " + lvl; const ic = document.createElement("span"); ic.className = "ic"; ic.setAttribute("aria-label", { ok: "Fits", warn: "Heads up", bad: "Won't fit" }[lvl]);
+    const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = pl.label; const sm = document.createElement("small"); sm.textContent = msgs.join(" ") + (lvl === "ok" ? " " + pl.note : ""); d.append(b, sm);
+    if (fixes.length) { const row = document.createElement("div"); row.className = "row"; fixes.forEach(([label, fn]) => { const btn = document.createElement("button"); btn.textContent = label; btn.onclick = fn; row.append(btn); }); d.append(row); }
+    r.append(ic, d); box.append(r);
+  });
+  const shapes = new Set(chosen.map((x) => x.shapes[0])); if (shapes.size > 1) { const n = document.createElement("p"); n.className = "muted"; n.textContent = `These platforms want different shapes (${[...shapes].join(" and ")}). Record once, tap Reshape, then record again for the other version.`; box.append(n); }
+  if (!chosen.length) box.append(Object.assign(document.createElement("p"), { className: "muted", textContent: "Tick where you'll post to check the fit." }));
+}
+function trimTo(max) {
+  P.duration = max; P.shots = P.shots.filter((x) => x.start < max - .5); P.shots.forEach((x) => { if (x.end > max) x.end = max; });
+  if (P.shots.length) P.shots.sort((a, b) => a.start - b.start)[P.shots.length - 1].end = max;
+  renderShots(); retime(); save(); toast(`Trimmed to ${fmt(max)}. The end card plays in the last ${P.slateSecs ?? 6} seconds.`);
+}
+function finWarn() { const el = $("finWarn"); if (!el) return; el.textContent = P.duration > 600 ? `Long video (${fmt(P.duration)}): record on your Chromebook plugged in, and choose 720p. Phones can run out of memory on very long recordings.` : P.duration > 180 ? `Longer video (${fmt(P.duration)}): 720p makes a smaller file that's easier to upload.` : ""; }
+$("quality").onchange = (e) => { P.quality = e.target.value; save(); };
+
+// ---------- Save a file (works in Claude previews and in normal browsers) ----------
+async function saveBlob(blob, name) {
+  if (dl) { try { await dl.save({ filename: name, data: blob }); toast("Saved"); return; } catch (err) { if (err && err.code === "declined") return toast("Save cancelled"); } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("Download started");
+}
+
+// ---------- Cover / thumbnail maker ----------
+let coverBlob = null;
+$("coverTitle").oninput = (e) => { P.coverTitle = e.target.value; save(); };
+$("coverMake").onclick = async () => {
+  cleanFrame = true; draw(); cleanFrame = false;
+  const W = cv.width, H = cv.height, cw = W > H ? 1280 : W, ch = W > H ? 720 : H, c = document.createElement("canvas"); c.width = cw; c.height = ch; const g = c.getContext("2d");
+  g.drawImage(cv, 0, 0, cw, ch); draw();
+  const gr = g.createLinearGradient(0, ch * .42, 0, ch); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.88)"); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  const title = ($("coverTitle").value || P.title || "").toUpperCase().trim(), size = Math.round(cw * (W > H ? .085 : .105));
+  g.font = `800 ${size}px "Hanken Grotesk",sans-serif`; g.textAlign = "center"; g.lineJoin = "round";
+  const words = title.split(/\s+/), lines = []; let line = ""; words.forEach((w) => { const tl = line ? line + " " + w : w; if (g.measureText(tl).width > cw * .88 && line) { lines.push(line); line = w; } else line = tl; }); if (line) lines.push(line);
+  const lh = size * 1.05, yEnd = ch * (W > H ? .9 : .86), y0 = yEnd - (lines.length - 1) * lh;
+  lines.slice(0, 3).forEach((l, i) => { g.lineWidth = size * .14; g.strokeStyle = "rgba(0,0,0,.9)"; g.strokeText(l, cw / 2, y0 + i * lh); g.fillStyle = i === 0 ? "#ffd34d" : "#ffffff"; g.fillText(l, cw / 2, y0 + i * lh); });
+  g.font = `700 ${Math.round(size * .32)}px "Hanken Grotesk",sans-serif`; g.fillStyle = "#e88a60"; g.fillText(`${brand.artist} · ${brand.label.toUpperCase()}`, cw / 2, y0 - size * 1.05);
+  coverBlob = await new Promise((r) => c.toBlob(r, "image/png"));
+  const img = $("coverImg"); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(coverBlob); img.hidden = false; $("coverSave").hidden = false; toast(`Cover made: ${cw}×${ch}`);
+};
+$("coverSave").onclick = () => coverBlob && saveBlob(coverBlob, `${(P.title || "cover").replace(/[^\w]+/g, "_").replace(/^_|_$/g, "")}_cover.png`);
+
+// ---------- On-screen text cards ----------
+$("addText").onclick = () => { const st = Math.max(0, Math.round(t * 10) / 10); P.texts.push({ id: uid(), text: "OUT NOW", start: st, end: Math.min(P.duration, st + 3), pos: "middle", size: "large" }); renderTexts(); save(); };
+function renderTexts() {
+  const box = $("texts"); box.replaceChildren();
+  if (!P.texts.length) { box.append(Object.assign(document.createElement("p"), { className: "muted", textContent: "No text yet. Tap + Text to add a title at the playhead." })); return; }
+  P.texts.forEach((x, i) => {
+    const el = document.createElement("div"); el.className = "txi";
+    const tx = document.createElement("input"); tx.type = "text"; tx.maxLength = 120; tx.value = x.text; tx.oninput = () => { x.text = tx.value; save(); };
+    const g1 = document.createElement("div"); g1.className = "grid2";
+    const st = document.createElement("input"); st.type = "text"; st.inputMode = "decimal"; st.value = fmtLrc(x.start); st.onchange = () => { x.start = parseTime(st.value); st.value = fmtLrc(x.start); save(); };
+    const en = document.createElement("input"); en.type = "text"; en.inputMode = "decimal"; en.value = fmtLrc(x.end); en.onchange = () => { x.end = Math.max(x.start + .3, parseTime(en.value)); en.value = fmtLrc(x.end); save(); };
+    g1.append(lab("Shows from (m:ss)", st), lab("Until (m:ss)", en));
+    const g2 = document.createElement("div"); g2.className = "grid2";
+    const ps = document.createElement("select"); [["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]].forEach(([v, l]) => ps.append(new Option(l, v))); ps.value = x.pos; ps.onchange = () => { x.pos = ps.value; save(); };
+    const sz = document.createElement("select"); [["large", "Large"], ["small", "Small"]].forEach(([v, l]) => sz.append(new Option(l, v))); sz.value = x.size; sz.onchange = () => { x.size = sz.value; save(); };
+    g2.append(lab("Position", ps), lab("Size", sz));
+    const del = document.createElement("button"); del.className = "ghost danger"; del.textContent = "Delete"; del.onclick = () => { P.texts.splice(i, 1); renderTexts(); save(); };
+    el.append(lab("Text", tx), g1, g2, del); box.append(el);
+  });
+}
+
+// ---------- Script to scenes (stories, films, promos) ----------
+let scriptArmed = 0;
+$("scriptBuild").onclick = () => {
+  const raw = $("scriptText").value.trim(); if (!raw) return toast("Paste a script first");
+  const paras = raw.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean), list = paras.length > 1 ? paras : raw.split(/\n/).map((x) => x.trim()).filter(Boolean);
+  if (P.shots.some((x) => x.media) && Date.now() - scriptArmed > 4000) { scriptArmed = Date.now(); $("scriptBuild").textContent = "Tap again to replace your scenes"; setTimeout(() => { if (scriptArmed) { scriptArmed = 0; $("scriptBuild").textContent = "Build scenes"; } }, 4000); return; }
+  scriptArmed = 0; $("scriptBuild").textContent = "Build scenes"; stop();
+  const voice = $("scriptVoice").value, sp = $("scriptStyle").value, shots = [], voices = []; let t0 = 0;
+  list.forEach((para, i) => {
+    const m = para.match(/^\[([^\]]+)\]\s*([\s\S]*)$/), visual = m ? m[1].trim() : "", words = (m ? m[2] : para).trim();
+    const secs = Math.max(4, Math.round(((words.split(/\s+/).filter(Boolean).length * .42) + .8) * 10) / 10), id = uid();
+    shots.push({ id, title: `SCENE ${i + 1}`, start: Math.round(t0 * 100) / 100, end: Math.round((t0 + secs) * 100) / 100, prompt: visual || `Illustrate this moment: ${words.slice(0, 240)}`, model: "gemini-3.1-flash-image", useCharacter: !!P.character, refs: (P.cast || []).slice(0, 1).map((c) => c.r2Key), media: null, job: null });
+    if (words) voices.push(Object.assign(newVoice(words.slice(0, 2000), Math.round((t0 + .3) * 100) / 100, voice, sp), { sceneId: id }));
+    t0 += secs;
+  });
+  if (!P.typeChosen || P.type !== "story") { P.type = "story"; P.typeChosen = true; P.aspect = P.aspect === "9:16" ? "9:16" : "16:9"; P.lyricMode = "off"; P.slateSecs = 6; }
+  P.shots = shots; P.voices = [...P.voices.filter((v) => !v.sceneId), ...voices]; P.duration = Math.round((t0 + (P.slateSecs ?? 6)) * 100) / 100; shots[shots.length - 1].end = P.duration;
+  bindProject(); save(); $("scriptMsg").textContent = `${shots.length} scenes and ${voices.length} narration lines ready. Next: Voice & words → Make all voices, then come back and Generate the scene pictures.`;
+};
+function fitScenesToVoices(quiet) {
+  if (!P.voices.some((v) => v.sceneId)) { if (!quiet) toast("Build scenes from a script first"); return; }
+  const sh = P.shots.slice().sort((a, b) => a.start - b.start), slate = P.slateSecs ?? 6, prevExt = sh.length && Math.abs(sh[sh.length - 1].end - P.duration) < .01 ? slate : 0; let t0 = 0;
+  sh.forEach((x, i) => { const v = P.voices.find((y) => y.sceneId === x.id); let len = x.end - x.start - (i === sh.length - 1 ? prevExt : 0);
+    if (v && v.media && v.media.seconds) { len = Math.max(3, Math.round((v.media.seconds + .9) * 100) / 100); v.start = Math.round((t0 + .3) * 100) / 100; }
+    x.start = Math.round(t0 * 100) / 100; x.end = Math.round((t0 + len) * 100) / 100; t0 = x.end; });
+  P.duration = Math.round((t0 + slate) * 100) / 100; if (sh.length) sh[sh.length - 1].end = P.duration;
+  renderShots(); renderVoices(); retime(); save(); if (!quiet) toast("Scenes stretched to fit each voice");
+}
+$("fitVo").onclick = () => fitScenesToVoices(false);
+let voArmed = 0;
+$("makeAllVo").onclick = async () => {
+  const todo = P.voices.filter((v) => !v.media && v.text.trim()); if (!todo.length) return toast("Every voice-over is already made");
+  if (Date.now() - voArmed > 5000) { voArmed = Date.now(); $("makeAllVo").textContent = `Tap again to make ${todo.length} voice${todo.length > 1 ? "s" : ""}`; setTimeout(() => { if (voArmed) { voArmed = 0; $("makeAllVo").textContent = "Make all voices"; } }, 5000); return; }
+  voArmed = 0; const btn = $("makeAllVo"); btn.disabled = true; let done = 0;
+  for (const v of todo) { btn.textContent = `Making voice ${done + 1} of ${todo.length}…`; try { await makeVoice(v, null, null, true); done++; } catch (e) { toast(e.message); break; } }
+  btn.disabled = false; btn.textContent = "Make all voices"; renderVoices();
+  if (P.voices.some((v) => v.sceneId && v.media)) fitScenesToVoices(true);
+  toast(`${done} voice${done === 1 ? "" : "s"} made` + (P.voices.some((v) => v.sceneId) ? ". Scenes now fit the narration." : ""));
+};
 
 // ---------- Tap tempo (find the beat by ear) ----------
 let tempoTaps = [], tempoPhase = 0;
