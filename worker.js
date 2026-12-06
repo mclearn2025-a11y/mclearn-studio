@@ -128,16 +128,22 @@ export default {
       }
 
       if (url.pathname === "/project" && request.method === "POST") {
-        const { projectId = "master", payload } = await request.json();
+        const { projectId = "master", payload, baseUpdatedAt, force } = await request.json();
         if (payload === undefined) return json({ error: "payload is required" }, 400, cors);
+        if (!/^[\w-]{1,80}$/.test(String(projectId))) return json({ error: "Save names can use letters, numbers and dashes" }, 400, cors);
         const text = JSON.stringify(payload);
         if (text.length > 900000) return json({ error: "This project is too big to save to the cloud (over 900 KB)" }, 413, cors);
+        // Two devices: refuse to overwrite a copy saved elsewhere since this device last synced (unless told to).
+        if (typeof baseUpdatedAt === "number" && !force) {
+          const cur = await env.DB.prepare(`SELECT updated_at FROM studio_projects WHERE id = ?1`).bind(projectKey(env, projectId)).first();
+          if (cur && cur.updated_at > baseUpdatedAt) return json({ error: "This project was saved from another device", conflict: true, updatedAt: cur.updated_at }, 409, cors);
+        }
         const now = Date.now();
         await env.DB.prepare(
           `INSERT INTO studio_projects (id, payload, updated_at) VALUES (?1, ?2, ?3)
            ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at`
         ).bind(projectKey(env, projectId), text, now).run();
-        return json({ ok: true, projectId, syncedAt: now }, 200, cors);
+        return json({ ok: true, projectId, syncedAt: now, updatedAt: now }, 200, cors);
       }
 
       if (url.pathname === "/project" && request.method === "GET") {
