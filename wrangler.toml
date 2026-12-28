@@ -2,6 +2,11 @@ name = "mclearn-studio"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+# Runs before every deploy: strips anything from preview mode out of public/ and
+# stops the deploy if any preview code is left (see scripts/strip-preview.mjs).
+[build]
+command = "node scripts/strip-preview.mjs"
+
 # The studio page (public/index.html) is served at the root; API routes fall through to worker.js
 [assets]
 directory = "./public"

@@ -8,10 +8,21 @@ Live address after deploy: **https://mclearn-studio.mclearn2025.workers.dev**
 mclearn-studio/
 ├── worker.js        API: AI keyframes & clips, uploads, cloud sync, brand, presets
 ├── wrangler.toml    Cloudflare settings (database already created and filled in)
-├── public/
-│   └── index.html   The studio page
+├── public/          Everything here goes live (studio page, help, icons, offline files)
+├── preview/         Preview mode only, never deployed: preview-shim.js + a sample clip
+├── scripts/
+│   ├── strip-preview.mjs   Runs before every deploy; removes any preview code from public/
+│   └── build-preview.mjs   Builds the Claude preview copy into dist-preview/
 └── README.md
 ```
+
+## Preview vs. live (automatic)
+- **Live:** Cloudflare runs `node scripts/strip-preview.mjs` before every deploy (`[build]` in `wrangler.toml`).
+  It deletes any stray `preview-shim.js` / `clip.mp4` in `public/`, removes the preview script tag and anything
+  between `<!-- PREVIEW-ONLY:START -->` and `<!-- PREVIEW-ONLY:END -->`, and **stops the deploy** if any preview code is left.
+  Nothing to remember: the live app can't ship in simulated mode.
+- **Preview:** `node scripts/build-preview.mjs` copies the real page and the real `worker.js` into `dist-preview/`
+  and adds the preview shim and banner. That folder is what the Claude preview link shows. It is not committed.
 
 ## Already done for you
 - D1 database `mclearn_studio_db` created in your Cloudflare account, tables ready.
